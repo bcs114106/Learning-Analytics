@@ -14,7 +14,7 @@
 建議目錄：
 
 ```text
-oop-learning/
+data_analysis/
 ├── .env
 ├── requirements.txt
 └── analysis/
