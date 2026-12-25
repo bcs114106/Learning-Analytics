@@ -617,32 +617,151 @@ def main():
         print(str(exc))
         raise SystemExit(1)
 
-    print("課程參與與參考進度分析完成！")
-    print("分析結果加總檢查通過。")
+    # ==========================================
+    # 清楚易讀的終端機顯示
+    # ==========================================
 
-    print("\n【課程總覽】")
+    def show_number(value, decimals=0, suffix=""):
+        if pd.isna(value):
+            return "無資料"
+
+        return f"{float(value):,.{decimals}f}{suffix}"
+
+    def show_time(value):
+        if pd.isna(value):
+            return "無資料"
+
+        return str(value)
+
+    summary = results["summary"].iloc[0]
+
+    print("\n" + "=" * 50)
+    print("01｜課程參與與進度分析")
+    print("分析完成，加總檢查通過")
+    print("=" * 50)
+
+    print("\n【課程概況】")
+
+    for label, column in [
+        ("課程 ID", "unit_id"),
+        ("納入章節數", "chapter_count"),
+        ("參考題目配置數", "assignment_count"),
+        ("修課名單人數", "enrolled_students"),
+        ("參與學生人數", "participating_students"),
+        ("範圍內未提交人數", "no_submission_students"),
+        ("提交總次數", "submission_count"),
+    ]:
+        print(f"{label}：{show_number(summary[column])}")
+
     print(
-        results["summary"].to_string(index=False)
+        "參與率："
+        + show_number(
+            summary["participation_rate_pct"],
+            2,
+            "%"
+        )
     )
 
-    print("\n【章節統計】")
+    print("\n【解題進度】")
+
+    for label, column in [
+        (
+            "至少一題確認通過的學生",
+            "students_with_confirmed_pass"
+        ),
+        ("已嘗試人題組合", "attempted_pairs"),
+        ("確認通過組合", "confirmed_passed_pairs"),
+        ("功能通過組合", "functional_passed_pairs"),
+    ]:
+        print(f"{label}：{show_number(summary[column])}")
+
+    print("功能通過包含確認通過，兩者不能相加。")
+
+    print("\n【本次資料範圍的提交時間】")
+
     print(
-        results["chapters"].to_string(index=False)
+        "最早提交："
+        + show_time(summary["first_submission_time"])
     )
 
-    print("\n【各份資料列數】")
+    print(
+        "最晚提交："
+        + show_time(summary["last_submission_time"])
+    )
 
-    for name in (
-        "summary",
-        "problems",
-        "chapters",
-        "students"
-    ):
-        print(f"{name}：{len(results[name])} 列")
+    print("\n" + "=" * 50)
+    print("【章節參與與進度】")
+    print("通過比例以已嘗試人題組合為分母")
+    print("=" * 50)
 
-    print("\n學生明細已回傳，不在終端機列印。")
+    for row in results["chapters"].to_dict("records"):
+
+        print(
+            f"\n章節 {row['chapter_id']}｜"
+            f"{row['chapter_name']}"
+        )
+
+        print(
+            "  配置數："
+            + show_number(row["assignment_count"])
+            + "｜參與學生："
+            + show_number(row["participating_students"])
+            + " 人"
+        )
+
+        print(
+            "  已嘗試人題："
+            + show_number(row["attempted_pairs"])
+            + " 組｜確認通過："
+            + show_number(row["confirmed_passed_pairs"])
+            + " 組"
+        )
+
+        print(
+            "  待確認："
+            + show_number(row["review_pairs"])
+            + " 組｜未觀察到通過："
+            + show_number(row["no_observed_pass_pairs"])
+            + " 組"
+        )
+
+        print(
+            "  已嘗試人題中的確認通過比例："
+            + show_number(
+                row["confirmed_pass_rate_among_attempted_pct"],
+                2,
+                "%"
+            )
+        )
+
+        if row["attempted_pairs"] == 0:
+            print("  提醒：沒有提交樣本，不能解讀為全章失敗。")
+
+        elif row["review_pairs"] > 0:
+            print("  提醒：部分評測待確認，通過比例需謹慎解讀。")
+
+    print("\n" + "=" * 50)
+    print("【回傳資料】")
+    print("=" * 50)
+
+    for name, label in [
+        ("summary", "課程總覽"),
+        ("problems", "題目進度"),
+        ("chapters", "章節進度"),
+        ("students", "學生進度"),
+    ]:
+        print(f"{label}：{len(results[name])} 列")
+
+    print("\n【分析條件與限制】")
+    print("目前沒有日期篩選，使用符合條件的既有紀錄。")
+    print(
+        "暫排除章節：",
+        results["metadata"]["excluded_chapter_id"]
+    )
+    print("目前是參考進度，不是正式課程完成率。")
+    print("確認通過與功能通過採不同判定。")
+    print("學生明細已回傳，不在終端機列印。")
     print("本程式不修改資料庫、不自動匯出資料。")
-    print("注意：目前是參考進度，不是正式完成率。")
 
 
 if __name__ == "__main__":
