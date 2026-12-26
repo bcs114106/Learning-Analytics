@@ -1,5 +1,5 @@
 import { apiFetch } from "./api"
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ParticipationPage, DifficultyPage } from './AnalysisPages'
 import { BehaviorPage, type BehaviorFeature } from './BehaviorPages'
 
@@ -82,6 +82,47 @@ function App() {
   const [studentId, setStudentId] = useState('')
   const [search, setSearch] = useState('')
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+
+  // Mobile drawers are overlays: avoid scrolling the dashboard behind them.
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)')
+    const original = document.body.style.overflow
+    const sync = () => {
+      document.body.style.overflow = mq.matches && (menuOpen || assistantOpen) ? 'hidden' : original
+      if (!mq.matches && menuOpen) setMenuOpen(false)
+    }
+    sync()
+    mq.addEventListener('change', sync)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (assistantOpen) setAssistantOpen(false)
+      else if (menuOpen) { setMenuOpen(false); menuButton.current?.focus() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = original
+      mq.removeEventListener('change', sync)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen, assistantOpen])
+
+  function selectPage(next: Page) {
+    setPage(next)
+    setMenuOpen(false)
+    if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo(0, 0)
+  }
+
+  function closeMenu() {
+    setMenuOpen(false)
+    menuButton.current?.focus()
+  }
+
+  function openAssistant() {
+    setMenuOpen(false)
+    setAssistantOpen(true)
+  }
 
   const courseRequest = useRemote<Course[]>('/api/courses?oop_only=true')
   const courses = courseRequest.data ?? []
@@ -112,7 +153,7 @@ function App() {
   function switchRole(next: Role) {
     if (next === role) return
     setRole(next)
-    setPage('overview')
+    selectPage('overview')
     setCourseId('')
     setStudentId('')
     setSearch('')
@@ -125,7 +166,9 @@ function App() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      {menuOpen && <button type="button" className="mobile-backdrop" aria-label="關閉功能選單" onClick={closeMenu}/>}
+      <aside id="main-sidebar" className={'sidebar'+(menuOpen?' menu-open':'')}>
+        <div className="mobile-drawer-heading"><strong>功能選單</strong><button type="button" className="mobile-drawer-close" onClick={closeMenu} aria-label="關閉功能選單">×</button></div>
         <div className="brand">
           <div className="brand-mark" aria-hidden="true"><span /><span /><span /></div>
           <div><strong>Learning Analytics</strong><small>程式設計學習分析</small></div>
@@ -133,34 +176,34 @@ function App() {
         <div className="nav-section">分析總覽</div>
         <nav aria-label="主要選單">
           <button className={'nav-item ' + (page === 'overview' ? 'selected' : '')}
-            onClick={() => setPage('overview')}>
+            aria-current={page==='overview'?'page':undefined} onClick={() => selectPage('overview')}>
             <span className="nav-symbol" aria-hidden="true">▦</span>
             {role === 'teacher' ? '教師學習總覽' : '個人學習總覽'}
           </button>
           <button className={'nav-item ' + (page === 'courses' ? 'selected' : '')}
-            onClick={() => setPage('courses')}>
+            onClick={() => selectPage('courses')}>
             <span className="nav-symbol" aria-hidden="true">≡</span>
             {role === 'teacher' ? '課程資料' : '課程選擇'}
           </button>
           <div className="nav-section analysis-nav-label">學習分析</div>
           <button className={'nav-item ' + (page === 'participation' ? 'selected' : '')}
-            onClick={() => setPage('participation')}>
+            onClick={() => selectPage('participation')}>
             <span className="nav-symbol" aria-hidden="true">▤</span>
             {role === 'teacher' ? '課程參與與完成' : '個人學習進度'}
           </button>
           <button className={'nav-item ' + (page === 'difficulty' ? 'selected' : '')}
-            onClick={() => setPage('difficulty')}>
+            onClick={() => selectPage('difficulty')}>
             <span className="nav-symbol" aria-hidden="true">▥</span>
             題目與章節難度
           </button>
           {behaviorMenus.map(item => <button key={item.id}
             className={'nav-item ' + (page === item.id ? 'selected' : '')}
-            onClick={() => setPage(item.id)}>
+            onClick={() => selectPage(item.id)}>
             <span className="nav-symbol" aria-hidden="true">▥</span>{item.label}
           </button>)}
           <div className="nav-section analysis-nav-label">智慧分析</div>
-          {advancedMenus.map(item => <button key={item.id} className={'nav-item '+(page===item.id?'selected':'')} onClick={()=>setPage(item.id)}><span className="nav-symbol">◇</span>{item.id==='recommendation'&&role==='teacher'?'題目教學建議':item.id==='report'?(role==='teacher'?'班級分析報告':'個人分析報告'):item.label}</button>)}
-          <button className="nav-item" onClick={()=>setAssistantOpen(true)}><span className="nav-symbol">✦</span>{role==='student'?'AI 學習助理':'AI 教學助理'}</button>
+          {advancedMenus.map(item => <button key={item.id} className={'nav-item '+(page===item.id?'selected':'')} onClick={()=>selectPage(item.id)}><span className="nav-symbol">◇</span>{item.id==='recommendation'&&role==='teacher'?'題目教學建議':item.id==='report'?(role==='teacher'?'班級分析報告':'個人分析報告'):item.label}</button>)}
+          <button className="nav-item" onClick={openAssistant}><span className="nav-symbol">✦</span>{role==='student'?'AI 學習助理':'AI 教學助理'}</button>
         </nav>
         <div className="sidebar-footer">
           <span className="connection-dot" />
@@ -170,8 +213,11 @@ function App() {
 
       <main className="workspace">
         <header className="topbar">
-          <div className="topbar-title">AI 智慧程式設計學習分析系統</div>
-          <div className="header-actions"><button className="assistant-toggle" onClick={()=>setAssistantOpen(v=>!v)}>✦ {role==='student'?'AI 學習助理':'AI 教學助理'}</button><div className="role-control" aria-label="身分切換">
+          <div className="topbar-brand">
+            <button type="button" ref={menuButton} className="mobile-menu-toggle" aria-label="開啟功能選單" aria-expanded={menuOpen} aria-controls="main-sidebar" onClick={()=>setMenuOpen(v=>!v)}><span aria-hidden="true">☰</span></button>
+            <div className="topbar-title">AI 智慧程式設計學習分析系統</div>
+          </div>
+          <div className="header-actions"><button className="assistant-toggle" onClick={()=>{setMenuOpen(false);setAssistantOpen(v=>!v)}}>✦ {role==='student'?'AI 學習助理':'AI 教學助理'}</button><div className="role-control" aria-label="身分切換">
             <button aria-pressed={role === 'student'} className={role === 'student' ? 'active' : ''}
               onClick={() => switchRole('student')}>學生端</button>
             <button aria-pressed={role === 'teacher'} className={role === 'teacher' ? 'active' : ''}
@@ -229,7 +275,7 @@ function App() {
                   <tbody>{filteredCourses.map(c => <tr key={c.unit_id}>
                     <td>{c.unit_id}</td><td>{c.course_name}</td><td>{fmt(c.student_count)}</td>
                     <td><button className="text-button" onClick={() => {
-                      changeCourse(String(c.unit_id)); setPage('overview')
+                      changeCourse(String(c.unit_id)); selectPage('overview')
                     }}>查看</button></td>
                   </tr>)}</tbody>
                 </table>
@@ -251,7 +297,7 @@ function App() {
               <section className="panel">
                 <div className="panel-heading">
                   <div><h2>課程參與情況</h2><p>各課程不重複修課學生 ID 數</p></div>
-                  <button className="outline-button" onClick={() => setPage('courses')}>全部課程</button>
+                  <button className="outline-button" onClick={() => selectPage('courses')}>全部課程</button>
                 </div>
                 <div className="bars">
                   {visibleRank.map(c => <div className="bar-row" key={c.unit_id}>
@@ -291,6 +337,7 @@ function App() {
           )}
         </div>
       </main>
+      {assistantOpen && <button type="button" className="mobile-backdrop assistant-backdrop" aria-label="關閉 AI 助理" onClick={()=>setAssistantOpen(false)}/>}
       {assistantOpen&&<Assistant scope={{role,courseId,studentId}} page={page} title={activeAdvanced?.label||activeBehavior?.label||(page==='overview'?'學習總覽':page==='participation'?'課程參與與完成':page==='difficulty'?'題目與章節難度':'課程資料')} onClose={()=>setAssistantOpen(false)}/>}
     </div>
   )
