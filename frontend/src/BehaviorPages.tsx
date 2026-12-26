@@ -45,15 +45,15 @@ function Heatmap({matrix}:{matrix:number[][]}){
   return <div className="heat-scroll"><div className="heat-grid">
     <span/>{Array.from({length:24},(_,h)=><span key={h} className="heat-hour">{h%3===0?String(h).padStart(2,'0'):''}</span>)}
     {matrix.map((row,i)=><div className="heat-row" key={i}><span className="heat-day">{['週一','週二','週三','週四','週五','週六','週日'][i]}</span>
-      {row.map((v,h)=><span key={h} className="heat-cell" style={{background:v?'rgba(121,98,167,'+(.18+.82*v/max)+')':'#f1edf5'}} title={'週'+['一','二','三','四','五','六','日'][i]+' '+h+':00：'+v+' 次提交'}/>)}
+      {row.map((v,h)=><span key={h} className="heat-cell" style={{background:v?'rgba(var(--heat-ink, 121,98,167),'+(.18+.82*v/max)+')':'var(--heat-empty, #f1edf5)'}} title={'週'+['一','二','三','四','五','六','日'][i]+' '+h+':00：'+v+' 次提交'}/>)}
     </div>)}
-  </div><p className="heat-legend">顏色越深表示該時段的提交紀錄越多。</p></div>
+  </div><p className="heat-legend">顏色越明顯表示該時段的提交紀錄越多。</p></div>
 }
 function Matrix({categories,rows}:{categories:Row[];rows:Row[]}){
   const names=categories.filter(r=>r.name!=='未判定').map(r=>String(r.name))
   const values=new Map(rows.map(r=>[String(r.from)+'|'+String(r.to),Number(r.count)]))
   const max=Math.max(1,...rows.map(r=>Number(r.count)))
-  return <div className="table-scroll"><table className="transition-table"><thead><tr><th>前次 → 下次</th>{names.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{names.map(a=><tr key={a}><th>{a}</th>{names.map(b=>{const v=values.get(a+'|'+b)??0;return <td key={b} style={{background:v?'rgba(169,143,206,'+(.15+.6*v/max)+')':'#faf9fd'}}>{v.toLocaleString()}</td>})}</tr>)}</tbody></table></div>
+  return <div className="table-scroll"><table className="transition-table"><thead><tr><th>前次 → 下次</th>{names.map(a=><th key={a}>{a}</th>)}</tr></thead><tbody>{names.map(a=><tr key={a}><th>{a}</th>{names.map(b=>{const v=values.get(a+'|'+b)??0;return <td key={b} style={{background:v?'rgba(var(--matrix-ink, 169,143,206),'+(.15+.6*v/max)+')':'var(--matrix-empty, #faf9fd)'}}>{v.toLocaleString()}</td>})}</tr>)}</tbody></table></div>
 }
 function Trend({rows,field,title,asPercent=false}:{rows:Row[];field:string;title:string;asPercent?:boolean}){
   const r=rows.slice(-16).filter(row=>row[field]!=null)

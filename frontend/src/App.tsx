@@ -85,6 +85,17 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
 
+  // Keep role and appearance in sync, including the mobile browser chrome.
+  useEffect(() => {
+    document.documentElement.dataset.learningRole = role
+    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    theme?.setAttribute('content', role === 'teacher' ? '#211b2e' : '#7962a4')
+    return () => {
+      delete document.documentElement.dataset.learningRole
+      theme?.setAttribute('content', '#7962a4')
+    }
+  }, [role])
+
   // Mobile drawers are overlays: avoid scrolling the dashboard behind them.
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 900px)')
@@ -165,7 +176,7 @@ function App() {
   }
 
   return (
-    <div className="shell">
+    <div className={'shell role-'+role}>
       {menuOpen && <button type="button" className="mobile-backdrop" aria-label="關閉功能選單" onClick={closeMenu}/>}
       <aside id="main-sidebar" className={'sidebar'+(menuOpen?' menu-open':'')}>
         <div className="mobile-drawer-heading"><strong>功能選單</strong><button type="button" className="mobile-drawer-close" onClick={closeMenu} aria-label="關閉功能選單">×</button></div>

@@ -341,3 +341,134 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .assistant-keyboard-compact .assistant-input{padding-top:5px}
   .table-scroll td{white-space:normal;overflow-wrap:anywhere;min-width:55px}
 }
+
+/* Role-based appearance v5.2. Teacher: violet night, student: original soft violet.
+   Screen only: printed reports maintain their light paper layout. */
+@media screen {
+  html[data-learning-role="teacher"]{
+    color-scheme:dark;
+    background:#171421;
+    color:#f2edf8
+  }
+  .role-teacher{
+    --night-bg:#171421;
+    --night-sidebar:#201a2d;
+    --night-header:#211b2e;
+    --night-panel:#251f33;
+    --night-raised:#2b233b;
+    --night-field:#30273f;
+    --night-border:#443952;
+    --night-text:#f2edf8;
+    --night-muted:#b9aecb;
+    --night-subtle:#a99dbb;
+    --night-accent:#c1aceb;
+    --night-hover:#342a46;
+    --heat-ink:171,144,231;
+    --heat-empty:#30283f;
+    --matrix-ink:108,80,164;
+    --matrix-empty:#282137;
+    background:var(--night-bg);
+    color:var(--night-text);
+    color-scheme:dark
+  }
+  .role-teacher .workspace{background:var(--night-bg)}
+  .role-teacher .sidebar{background:var(--night-sidebar);border-color:#3a3049;box-shadow:none}
+  .role-teacher .brand-mark{background:#8e73bf}
+  .role-teacher .brand strong,.role-teacher .topbar-title{color:#f1eafa}
+  .role-teacher .brand small,.role-teacher .nav-section,.role-teacher .sidebar-footer{color:var(--night-muted)}
+  .role-teacher .sidebar-footer{border-color:#392f49}
+  .role-teacher .connection-dot{background:#9ac9ab}
+  .role-teacher .nav-item{color:#c6bbd6}
+  .role-teacher .nav-symbol{color:#b4a0df}
+  .role-teacher .nav-item:hover{background:var(--night-hover);color:#f7f2ff}
+  .role-teacher .nav-item.selected{background:#44345e;color:#e2d5fb}
+  .role-teacher .nav-item.selected .nav-symbol{color:#d3bdff}
+  .role-teacher .topbar{background:var(--night-header);border-color:#3b304c;box-shadow:none}
+  .role-teacher .role-control{background:#2d253e;border-color:#4b3b62}
+  .role-teacher .role-control button{color:#c5b9d8}
+  .role-teacher .role-control button:not(.active):hover{background:#3b2f50;color:#f6f1ff}
+  .role-teacher .role-control button.active{background:#c3aeed;color:#2e2340;box-shadow:0 2px 7px #100b2133;font-weight:750}
+  .role-teacher .assistant-toggle,.role-teacher .primary-button{background:#765aa9;color:#fff}
+  .role-teacher .assistant-toggle:hover,.role-teacher .primary-button:hover{background:#a48ad7;color:#20182e}
+  .role-teacher .eyebrow{color:#c1aceb}
+  .role-teacher .subtitle,.role-teacher .section-heading span{color:var(--night-muted)}
+  .role-teacher .scope-label{background:#392d50;color:#d7c5fc}
+  .role-teacher .filters,.role-teacher .panel{background:var(--night-panel);border-color:var(--night-border);box-shadow:0 3px 12px #100b2114}
+  .role-teacher .filters label>span,.role-teacher .thresholds label,.role-teacher .inline-label{color:#c7badb}
+  .role-teacher select,.role-teacher input,.role-teacher textarea,.role-teacher .panel select,.role-teacher .thresholds input{
+    background:var(--night-field);color:var(--night-text);border-color:#534363;color-scheme:dark
+  }
+  .role-teacher option{background:#30273f;color:#f2edf8}
+  .role-teacher input::placeholder,.role-teacher textarea::placeholder{color:#b1a4c0;opacity:1}
+  .role-teacher select:disabled,.role-teacher input:disabled,.role-teacher textarea:disabled{background:#282133;color:#a399b3}
+  .role-teacher :is(button,input,select,textarea,summary):focus-visible{outline:3px solid #d4bfff;outline-offset:2px}
+  .role-teacher .metric{background:var(--night-raised);border-color:#51415f;box-shadow:0 3px 12px #100b211a}
+  .role-teacher .metric.lavender{background:linear-gradient(126deg,#292239 13%,#38294e 100%);border-color:#57436d}
+  .role-teacher .metric.rose{background:linear-gradient(126deg,#292238 13%,#3c2a40 100%);border-color:#5a405d}
+  .role-teacher .metric.sand{background:linear-gradient(126deg,#292238 13%,#3b3036 100%);border-color:#584950}
+  .role-teacher .metric-label,.role-teacher .metric>span{color:#cfc2df;font-size:13px}
+  .role-teacher .metric strong{color:#f2eafd}
+  .role-teacher .metric.lavender strong{color:#dfd0ff}
+  .role-teacher .metric.rose strong{color:#f2c4d7}
+  .role-teacher .metric.sand strong{color:#f1d6a5}
+  .role-teacher .metric small{color:#bdafcf}
+  .role-teacher .metric-mark{background:#b59bdc}
+  .role-teacher .rose .metric-mark{background:#d7a0bf}
+  .role-teacher .sand .metric-mark{background:#d8b67f}
+  .role-teacher .panel-heading p,.role-teacher .progress-panel p,.role-teacher .empty,.role-teacher .choose-panel p,.role-teacher .muted{color:var(--night-muted)}
+  .role-teacher .outline-button,.role-teacher .text-button{background:#2c243c;border-color:#58466e;color:#d7c3fb}
+  .role-teacher .outline-button:hover,.role-teacher .text-button:hover{background:#44345c;color:#fff}
+  .role-teacher .bar-row>span,.role-teacher .bar-row strong{color:#d6cce5}
+  .role-teacher .bar-track,.role-teacher .progress-track,.role-teacher .tiny-track{background:#392e4d}
+  .role-teacher .bar-track>div,.role-teacher .progress-track>div,.role-teacher .tiny-track>div{background:#b29ade}
+  .role-teacher .progress-panel .panel-heading strong{color:#d4c0f8}
+  .role-teacher .choose-icon{background:#432f5b;color:#d3bafa}
+  .role-teacher .notice,.role-teacher .analysis-note{background:#382c4b;color:#dfd0f2}
+  .role-teacher .notice.error{background:#442d3a;color:#f3c1d0}
+  .role-teacher table{color:#e9e0f2}
+  .role-teacher th{background:#322741;color:#d6c7e8}
+  .role-teacher th,.role-teacher td{border-bottom-color:#41344f}
+  .role-teacher tbody tr:hover{background:#30253f}
+  .role-teacher .table-footer,.role-teacher .heat-legend,.role-teacher .heat-day,.role-teacher .heat-hour{color:var(--night-muted)}
+  .role-teacher .table-scroll::before,.role-teacher .heat-scroll::before{color:#b9a8d2}
+  .role-teacher .transition-table td{color:#f1eaf9}
+  .role-teacher .quadrant-axis-y,.role-teacher .plot-ticks,.role-teacher .quadrant-legend,.role-teacher .scatter-x,.role-teacher .scatter-y{color:#c7b9db}
+  .role-teacher .plot-area{background:repeating-linear-gradient(to top,#241e32,#241e32 53px,#3b304c 54px,#241e32 55px);border-color:#67547e}
+  .role-teacher .plot-vertical,.role-teacher .plot-horizontal{background:#79668f}
+  .role-teacher .plot-dot{background:#bda5f1;opacity:.72}
+  .role-teacher .plot-dot.focus,.role-teacher .legend-dot.focus{background:#eea4c4;opacity:.9}
+  .role-teacher .legend-dot{background:#bda5f1}
+  .role-teacher .feedback-card,.role-teacher .cluster-card{background:#2d243c;border-color:#473953}
+  .role-teacher .feedback-card h3,.role-teacher .trend-chart h3,.role-teacher .cluster-card h3{color:#e4d5fa}
+  .role-teacher .feedback-card strong{color:#d5bffb}
+  .role-teacher .feedback-card p,.role-teacher .split-row{color:#c8b9db}
+  .role-teacher .trend-chart{border-color:#493a5d;background:#292137}
+  .role-teacher .trend-chart svg text,.role-teacher .scatter svg text{fill:#c5b6d8}
+  .role-teacher .trend-chart svg line,.role-teacher .scatter svg line{stroke:#4b3e5d}
+  .role-teacher .trend-chart svg polyline{stroke:#c3abf0}
+  .role-teacher .trend-chart svg circle{fill:#c3abf0}
+  .role-teacher .rec-card{border-color:#4c3d5d;background:#2a2238}
+  .role-teacher .rec-index{background:#493660;color:#e1cbff}
+  .role-teacher .rec-card p,.role-teacher .advice p,.role-teacher .report-grid span{color:#c7b9d8}
+  .role-teacher .rec-card summary{color:#d4bdfa}
+  .role-teacher .advice{background:#352846}
+  .role-teacher .report-grid>div{background:#372b49}
+  .role-teacher .report-grid strong{color:#e1cdfd}
+  .role-teacher .assistant-panel{background:#211b2f;border-color:#4a3b5e;color:#f1eafa;box-shadow:-12px 0 40px #120d1faa}
+  .role-teacher .assistant-top button{background:#3b2e50;color:#d7c3f7}
+  .role-teacher .ai-spark{background:#44325d;color:#dac4ff}
+  .role-teacher .assistant-context,.role-teacher .chat-message.assistant{background:#30263f;color:#f1eafa}
+  .role-teacher .assistant-context small,.role-teacher .assistant-context span,.role-teacher .assistant-welcome{color:#c3b2d6}
+  .role-teacher .assistant-welcome h3{color:#eadcfb}
+  .role-teacher .chat-message small{color:#d3bafa}
+  .role-teacher .chat-message.user{background:#6a528f;color:white}
+  .role-teacher .assistant-input{border-color:#4a3b5e}
+  .role-teacher .suggestions button{background:#382a49;color:#d9c5f8}
+  .role-teacher .assistant-input form{background:#30263f;border-color:#58456c}
+  .role-teacher .assistant-input textarea{background:transparent;color:#f2eafa}
+  .role-teacher .assistant-input form button{background:#765aa9;color:#fff}
+  .role-teacher .assistant-input>small{color:#b8a8ce}
+  .role-teacher .mobile-drawer-heading{color:#e4d5f9}
+  .role-teacher .mobile-drawer-close,.role-teacher .mobile-menu-toggle{background:#372a4b;color:#dbc3ff;border-color:#56436b}
+  .role-teacher .mobile-backdrop{background:rgba(8,5,14,.61)}
+}
