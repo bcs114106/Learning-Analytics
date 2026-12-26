@@ -1,0 +1,286 @@
+@media screen {
+  .shell {
+    --nav-height: 64px;
+    --rail: 220px;
+    --panel: clamp(300px, var(--panel-width), min(680px, 46vw));
+    --chart-grid: #eae4f1;
+    --chart-axis: #77698a;
+    --chart-tooltip: white;
+  }
+  .theme-dark {
+    --bar-color: #b29ade;
+    --chart-grid: #514261;
+    --chart-axis: #cbbcdf;
+    --chart-tooltip: #30273f;
+  }
+  .shell.collapsed {
+    --rail: 68px;
+  }
+  .workspace {
+    padding-top: var(--nav-height);
+    container-type: inline-size;
+  }
+  .shell .topbar {
+    position: fixed;
+    inset: 0 0 auto var(--rail);
+    z-index: 50;
+    height: var(--nav-height);
+    min-height: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-block: 0;
+  }
+  .shell .header-actions {
+    display: flex;
+    width: auto;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .nav-icon {
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    color: inherit;
+    flex-shrink: 0;
+  }
+  .nav-icon:hover {
+    background: #9983c427;
+  }
+  .assistant-toggle {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: center;
+  }
+  .assistant-toggle[aria-expanded='true'] {
+    box-shadow: 0 0 0 3px #ac96d74d;
+  }
+  .shell button svg,
+  .brand-mark svg {
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  .shell .brand-mark {
+    align-items: center;
+    padding: 0;
+  }
+  .shell .assistant-panel {
+    top: var(--nav-height);
+    width: var(--panel);
+    box-shadow: -4px 0 16px #25134508;
+  }
+  .panel-resize {
+    position: absolute;
+    inset: 0 auto 0 -5px;
+    width: 10px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  .panel-resize:is(:hover, :active, :focus-visible) {
+    background: linear-gradient(90deg, transparent 35%, #aa8bd8 35% 65%, transparent 65%);
+  }
+  .assistant-top button,
+  .assistant-input form button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .assistant-input .suggestions button:hover {
+    background: #9983c42b;
+  }
+  .shell .assistant-context {
+    border: 1px solid #a28db635;
+  }
+  .shell .assistant-messages {
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+  .shell .recharts-default-tooltip {
+    background: var(--chart-tooltip) !important;
+    border: 1px solid var(--chart-grid) !important;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+  .shell .recharts-tooltip-item {
+    color: inherit !important;
+  }
+  .chart-tip {
+    padding: 10px;
+    border-radius: 8px;
+    background: var(--chart-tooltip);
+    border: 1px solid var(--chart-grid);
+    font-size: 12px;
+  }
+}
+@media screen and (min-width: 901px) {
+  .shell .sidebar {
+    flex-basis: var(--rail);
+    width: var(--rail);
+  }
+  .assistant-open .workspace {
+    margin-right: var(--panel);
+  }
+  .collapsed .sidebar {
+    padding-inline: 9px;
+  }
+  .collapsed
+    .sidebar
+    :is(.brand-mark + div, .nav-section, .sidebar-footer span:last-child, .nav-item span:last-child) {
+    display: none;
+  }
+  .collapsed .sidebar :is(.nav-item, .brand, .sidebar-footer) {
+    justify-content: center;
+  }
+  .shell .assistant-panel {
+    padding: 20px;
+  }
+}
+@media screen and (min-width: 901px) and (max-width: 1200px) {
+  .shell:not(.collapsed) {
+    --rail: 198px;
+  }
+  .shell .topbar {
+    padding-inline: 12px;
+  }
+  .shell .header-actions {
+    gap: 6px;
+  }
+}
+@container (max-width: 875px) {
+  .content .dashboard-rings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .content .dashboard-secondary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .content .dashboard-secondary > * {
+    grid-column: auto;
+  }
+}
+@container (max-width: 680px) {
+  .content
+    :is(
+      .dashboard-primary,
+      .detail-two,
+      .replay-grid,
+      .trend-grid,
+      .feedback-compare,
+      .k-charts,
+      .cluster-groups
+    ) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .content .filters {
+    flex-wrap: wrap;
+  }
+  .content .filters label {
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+  .content .filters select {
+    max-width: 100%;
+  }
+  .content .page-tabs {
+    max-width: 100%;
+    overflow: auto;
+  }
+  .content .page-heading {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width: 345px) {
+  .content .dashboard-rings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 900px) {
+  .shell .topbar {
+    left: 0;
+    z-index: 66;
+    padding-inline: 12px;
+  }
+  .shell .sidebar {
+    z-index: 80;
+  }
+  .shell .mobile-backdrop:not(.assistant-backdrop) {
+    z-index: 75;
+  }
+  .shell .assistant-backdrop {
+    top: var(--nav-height);
+    height: calc(100dvh - var(--nav-height));
+  }
+  .shell .assistant-panel {
+    width: min(480px, 100%);
+    top: calc(var(--assistant-visual-top, 0px) + var(--nav-height));
+    height: calc(var(--assistant-visual-height, 100dvh) - var(--nav-height));
+  }
+  .panel-resize {
+    display: none;
+  }
+  .shell .topbar-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media screen and (max-width: 650px) {
+  .shell .topbar-title,
+  .assistant-toggle span {
+    display: none;
+  }
+  .shell .header-actions {
+    gap: 5px;
+  }
+  .shell .assistant-toggle {
+    width: 38px;
+    min-height: 38px;
+  }
+  .shell .role-control {
+    width: auto;
+    display: flex;
+  }
+  .shell .role-control button {
+    padding-inline: 8px;
+    min-height: 34px;
+  }
+}
+@media screen and (max-height: 560px) {
+  .assistant-panel .assistant-context,
+  .assistant-panel .suggestions,
+  .assistant-input > small {
+    display: none;
+  }
+}
+
+@container (min-width: 500px) and (max-width: 875px) {
+  .content .metrics:has(> :nth-child(6):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 490px) {
+  .content .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .content .panel-heading {
+    flex-wrap: wrap;
+  }
+  .content .table-scroll table {
+    min-width: 490px;
+  }
+}
+@media screen and (min-width: 901px) {
+  .panel-resize::before {
+    content: '';
+    position: absolute;
+    top: 46%;
+    left: 3px;
+    width: 4px;
+    height: 38px;
+    border-radius: 6px;
+    background: #a18ac488;
+  }
+}
