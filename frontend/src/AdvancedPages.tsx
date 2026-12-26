@@ -1,6 +1,7 @@
-﻿import {useEffect,useState,type ReactNode} from 'react'
+import {useEffect,useState,type ReactNode} from 'react'
 import {getData,getContext,type Scope} from './api'
 import {askAssistant,localAnswer} from './assistantService'
+import {ProblemReader,type RecommendedProblem} from './ProblemReader'
 export type AdvancedFeature='clustering'|'diagnosis'|'recommendation'|'report'
 export const advancedMenus:{id:AdvancedFeature;label:string;hint:string}[]=[
  {id:'clustering',label:'學習行為分群',hint:'依學習行為特徵，找出不同學習群組。'},
@@ -34,7 +35,20 @@ function Diagnose({d,role}:{d:any;role:Scope['role']}){
  <div className="metrics"><article className="metric lavender"><span>分析修課紀錄</span><strong>{d.features.length}</strong></article><article className="metric rose"><span>{role==='teacher'?'需關注人次':'需改善項目'}</span><strong>{role==='teacher'?rows.length:rows[0]?.flags.length||0}</strong></article></div>
  <Panel title={role==='student'?'個人學習診斷':'教師關注名單'}>{role==='student'?rows.length?rows[0].flags.map((f:string)=><div className="advice" key={f}><b>{f}</b><p>{advice[f]}</p></div>):<p>目前未觸發診斷條件。</p>:<Table headers={['課程','學生 ID','完成率','錯誤率','活躍天數','診斷原因']} rows={rows.map((r:any)=>[r.course_name,r.student_id,pc(r.completion_rate),pc(r.error_rate),r.active_days,r.flags.join('、')])}/>}</Panel></>
 }
-function Recs({d,role}:{d:any;role:Scope['role']}){return <Panel title={role==='student'?'推薦練習題目':'建議優先檢視題目'} desc={role==='student'?'由尚未通過題目中排序，優先處理反覆失敗及較弱章節。':'依至少五名學生有明確評測的題目，按期間通過率排序。'}>{d.recommendations.map((r:any,i:number)=><article className="rec-card" key={r.unit_id+':'+r.pid}><div className="rec-header"><div><span className="rec-index">{i+1}</span><b>{r.problem_name||'題目 '+r.pid}</b></div><span className="scope-label">題目 {r.pid}</span></div><p>{r.chapter||'章節資料'} · 期間通過率 {pc(r.pass_rate)} · 明確評測學生 {r.assessed}</p><p>{r.reason}{role==='student'?'（提交 '+r.attempts+' 次，失敗 '+r.failures+' 次）':''}</p><details><summary>查看題目內容</summary><p className="problem-excerpt">{r.excerpt||'資料庫未提供可顯示的題目敘述。'}</p></details></article>)}{!d.recommendations.length&&<p className="empty">沒有符合推薦條件的題目。</p>}</Panel>}
+function Recs({d,role}:{d:any;role:Scope['role']}){
+ const [selected,setSelected]=useState<RecommendedProblem|null>(null)
+ const recommendations=(d.recommendations??[]) as RecommendedProblem[]
+ return <Panel title={role==='student'?'推薦練習題目':'建議優先檢視題目'} desc={role==='student'?'由尚未通過題目中排序，優先處理反覆失敗及較弱章節。':'依至少五名學生有明確評測的題目，按期間通過率排序。'}>
+  <div className="recommendation-grid">{recommendations.map((r,i)=><article className="rec-card compact-rec-card" key={r.unit_id+':'+r.pid}>
+   <div className="rec-header"><div><span className="rec-index">{i+1}</span><b>{r.problem_name||'題目 '+r.pid}</b></div><span className="scope-label">題目 {r.pid}</span></div>
+   <p className="rec-chapter">{r.chapter||'章節資料'}</p>
+   <div className="rec-facts"><div><span>期間通過率</span><strong>{pc(r.pass_rate)}</strong></div><div><span>明確評測學生</span><strong>{n(r.assessed)}</strong></div>{role==='student'&&<div><span>本人失敗 / 提交</span><strong>{n(r.failures)} / {n(r.attempts)}</strong></div>}</div>
+   <p className="rec-reason">{r.reason}</p><button className="outline-button rec-open" type="button" onClick={()=>setSelected(r)}>查看題目內容 <span aria-hidden="true">↗</span></button>
+  </article>)}</div>
+  {!recommendations.length&&<p className="empty">沒有符合推薦條件的題目。</p>}
+  {selected&&<ProblemReader problem={selected} onClose={()=>setSelected(null)}/>}
+ </Panel>
+}
 const escapeHtml=(v:any)=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
 function Report({scope,d}:{scope:Scope;d:any}){
  const [ctx,setCtx]=useState<any>(null),[error,setError]=useState(''),[ai,setAi]=useState(''),[busy,setBusy]=useState(false)
@@ -55,4 +69,3 @@ export function AdvancedPage({feature,...scope}:{feature:AdvancedFeature}&Scope)
  if(!d)return <section className="panel choose-panel"><h2>載入分析結果中…</h2></section>
  return feature==='clustering'?<Cluster d={d} role={scope.role}/>:feature==='diagnosis'?<Diagnose d={d} role={scope.role}/>:feature==='recommendation'?<Recs d={d} role={scope.role}/>:<Report key={scope.courseId+':'+scope.studentId} d={d} scope={scope}/>
 }
-

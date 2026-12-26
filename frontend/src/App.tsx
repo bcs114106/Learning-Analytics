@@ -1,21 +1,31 @@
-import { apiFetch } from "./api"
+import { apiFetch, type Scope } from "./api"
 import { useEffect, useRef, useState } from 'react'
 import { ParticipationPage, DifficultyPage } from './AnalysisPages'
 import { BehaviorPage, type BehaviorFeature } from './BehaviorPages'
 
-import { AdvancedPage, advancedMenus, type AdvancedFeature } from './AdvancedPages'
+import { AdvancedPage, type AdvancedFeature } from './AdvancedPages'
 import { Assistant } from './Assistant'
 import { Dashboard } from './Dashboard'
+import { LearningDetail, type DetailFeature } from './LearningDetail'
+import { Gradebook } from './Gradebook'
 
 type Role = 'student' | 'teacher'
-type Page = 'overview' | 'courses' | 'participation' | 'difficulty' | BehaviorFeature | AdvancedFeature
-const behaviorMenus: {id:BehaviorFeature; label:string; hint:string}[] = [
-  {id:'errors',label:'解題錯誤歷程',hint:'分析提交錯誤、重複失敗與錯誤修正。'},
-  {id:'habits',label:'學習習慣分析',hint:'檢視學習頻率、時段與活躍度。'},
-  {id:'deadlines',label:'作業期限行為',hint:'比較提交時間與期限、準時與逾期情況。'},
-  {id:'feedback',label:'評測回饋使用',hint:'比較評測紀錄查看與後續重試表現。'},
-  {id:'progress',label:'學習進展追蹤',hint:'檢視每週新增通過、累計通過與錯誤率。'},
-]
+type Page = 'overview' | 'courses' | 'grades' | 'participation' | 'difficulty' | BehaviorFeature | AdvancedFeature | DetailFeature
+type Item={id:Page;label:string}
+type Group={id:string;label:string;symbol:string;items:Item[]}
+const behaviorIds:BehaviorFeature[]=['errors','habits','deadlines','feedback','progress']
+const advancedIds:AdvancedFeature[]=['clustering','diagnosis','recommendation','report']
+const detailIds:DetailFeature[]=['solve','replay','weakchapters','stuck']
+function getMenus(role:Role):Group[]{
+ const student=role==='student'
+ return [
+  {id:'overview',label:student?'個人學習儀表板':'教師學習儀表板',symbol:'▦',items:[{id:'overview',label:student?'個人儀表板':'學習儀表板'},{id:'courses',label:student?'我的課程':'課程資料'}]},
+  {id:'learning',label:'學習習慣與表現',symbol:'↗',items:[{id:'habits',label:'練習習慣'},{id:'participation',label:'章節表現'},{id:'progress',label:'進步趨勢'},{id:'deadlines',label:'期限觀察'},...(student?[{id:'clustering' as const,label:'學習行為分群'}]:[{id:'grades' as const,label:'學生成績與表現'}])]},
+  {id:'solving',label:'解題與錯誤歷程',symbol:'⌘',items:[{id:'solve',label:'解題概況'},{id:'errors',label:'錯誤類型'},{id:'replay',label:'提交回放'},{id:'feedback',label:'回饋分析'},{id:'difficulty',label:'題目與章節難度'}]},
+  {id:'diagnosis',label:'學習弱點診斷',symbol:'◎',items:student?[{id:'weakchapters',label:'待加強章節'},{id:'stuck',label:'卡關題目'},{id:'diagnosis',label:'關注提醒'}]:[{id:'weakchapters',label:'待加強章節'},{id:'diagnosis',label:'關注名單'},{id:'clustering',label:'學習行為分群'}]},
+  {id:'recommend',label:student?'學習推薦與報告':'教學建議與報告',symbol:'▤',items:[{id:'recommendation',label:student?'練習清單':'題目教學建議'},{id:'report',label:student?'學習報告':'班級分析報告'}]},
+ ]
+}
 type Course = { unit_id: number; course_name: string | null; student_count: number }
 type Student = { student_id: number }
 type Overview = {
@@ -68,11 +78,16 @@ function App() {
   const [role, setRole] = useState<Role>('teacher')
   const [page, setPage] = useState<Page>('overview')
   const [teacherCourseId, setTeacherCourseId] = useState('')
+  const [teacherStudentId, setTeacherStudentId] = useState('')
   // Verified in the supplied dataset: student 2090 has a course 64 enrollment.
   // Teacher selects the profile; student mode only shows that profile.
   const [profile, setProfile] = useState({courseId:'64',studentId:'2090'})
   const courseId = role==='teacher'?teacherCourseId:profile.courseId
-  const studentId = role==='student'?profile.studentId:''
+  const studentId = role==='student'?profile.studentId:(teacherCourseId?teacherStudentId:'')
+  // The navigation role controls appearance; the data scope controls API filters.
+  const classOnlyPage = role==='teacher' && (page==='grades'||page==='courses'||page==='difficulty')
+  const scoped:Scope={role:role==='student'||(!classOnlyPage&&!!studentId)?'student':'teacher',courseId,studentId:classOnlyPage?'':studentId}
+  const scopeKey=scoped.role+':'+scoped.courseId+':'+scoped.studentId
   const [search, setSearch] = useState('')
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -115,7 +130,7 @@ function App() {
   function selectPage(next: Page) {
     setPage(next)
     setMenuOpen(false)
-    if (window.matchMedia('(max-width: 900px)').matches) window.scrollTo(0, 0)
+    window.scrollTo(0, 0)
   }
 
   function closeMenu() {
@@ -131,19 +146,19 @@ function App() {
   const courseRequest = useRemote<Course[]>('/api/courses?oop_only=true')
   const courses = courseRequest.data ?? []
   const selectedCourse = courses.find(c => String(c.unit_id) === courseId)
-  const profileCourse = courses.find(c=>String(c.unit_id)===profile.courseId)
   const teacherRequest = useRemote<Overview>(
-    role === 'teacher' && page === 'overview' ? '/api/dashboard' + (courseId ? '?unit_id=' + courseId : '') : null
+    scoped.role === 'teacher' && page === 'overview' ? '/api/dashboard' + (courseId ? '?unit_id=' + courseId : '') : null
   )
   const studentsRequest = useRemote<Student[]>(
     role === 'teacher' && courseId ? '/api/courses/' + courseId + '/students' : null
   )
   const studentRequest = useRemote<StudentOverview>(
-    role === 'student' && page === 'overview' && courseId && studentId
+    scoped.role === 'student' && page === 'overview' && courseId && studentId
       ? '/api/courses/' + courseId + '/students/' + studentId + '/overview' : null
   )
-  const activeAdvanced = advancedMenus.find(item => item.id === page)
-  const activeBehavior = behaviorMenus.find(item => item.id === page)
+  const menus=getMenus(role)
+  const activeGroup=menus.find(g=>g.items.some(item=>item.id===page))??menus[0]
+  const activeItem=activeGroup.items.find(item=>item.id===page)??activeGroup.items[0]
   const summary = teacherRequest.data
   const personal = studentRequest.data
   const filteredCourses = courses.filter(c =>
@@ -157,7 +172,19 @@ function App() {
   }
 
   function changeCourse(id: string) {
-    if(role==='teacher')setTeacherCourseId(id)
+    if(role==='teacher'){
+      if(id!==teacherCourseId)setTeacherStudentId('')
+      setTeacherCourseId(id)
+    }
+  }
+
+  function chooseTeacherStudent(id:string){
+    setTeacherStudentId(id)
+    if(id&&teacherCourseId)setProfile({courseId:teacherCourseId,studentId:id})
+  }
+  function inspectStudent(id:string){
+    chooseTeacherStudent(id)
+    selectPage('overview')
   }
 
   return (
@@ -169,37 +196,10 @@ function App() {
           <div className="brand-mark" aria-hidden="true"><span /><span /><span /></div>
           <div><strong>Learning Analytics</strong><small>程式設計學習分析</small></div>
         </div>
-        <div className="nav-section">分析總覽</div>
+        <div className="nav-section">{role==='student'?'學生學習分析':'教師教學分析'}</div>
         <nav aria-label="主要選單">
-          <button className={'nav-item ' + (page === 'overview' ? 'selected' : '')}
-            aria-current={page==='overview'?'page':undefined} onClick={() => selectPage('overview')}>
-            <span className="nav-symbol" aria-hidden="true">▦</span>
-            {role === 'teacher' ? '教師儀表板' : '個人儀表板'}
-          </button>
-          <button className={'nav-item ' + (page === 'courses' ? 'selected' : '')}
-            onClick={() => selectPage('courses')}>
-            <span className="nav-symbol" aria-hidden="true">≡</span>
-            {role === 'teacher' ? '課程資料' : '我的課程'}
-          </button>
-          <div className="nav-section analysis-nav-label">學習分析</div>
-          <button className={'nav-item ' + (page === 'participation' ? 'selected' : '')}
-            onClick={() => selectPage('participation')}>
-            <span className="nav-symbol" aria-hidden="true">▤</span>
-            {role === 'teacher' ? '課程參與與完成' : '個人學習進度'}
-          </button>
-          <button className={'nav-item ' + (page === 'difficulty' ? 'selected' : '')}
-            onClick={() => selectPage('difficulty')}>
-            <span className="nav-symbol" aria-hidden="true">▥</span>
-            題目與章節難度
-          </button>
-          {behaviorMenus.map(item => <button key={item.id}
-            className={'nav-item ' + (page === item.id ? 'selected' : '')}
-            onClick={() => selectPage(item.id)}>
-            <span className="nav-symbol" aria-hidden="true">▥</span>{item.label}
-          </button>)}
-          <div className="nav-section analysis-nav-label">智慧分析</div>
-          {advancedMenus.map(item => <button key={item.id} className={'nav-item '+(page===item.id?'selected':'')} onClick={()=>selectPage(item.id)}><span className="nav-symbol">◇</span>{item.id==='recommendation'&&role==='teacher'?'題目教學建議':item.id==='report'?(role==='teacher'?'班級分析報告':'個人分析報告'):item.label}</button>)}
-          <button className="nav-item" onClick={openAssistant}><span className="nav-symbol">✦</span>{role==='student'?'AI 學習助理':'AI 教學助理'}</button>
+          {menus.map(group=><button key={group.id} type="button" className={'nav-item '+(activeGroup.id===group.id?'selected':'')} aria-current={activeGroup.id===group.id?'page':undefined} onClick={()=>selectPage(group.items[0].id)}><span className="nav-symbol" aria-hidden="true">{group.symbol}</span><span>{group.label}</span></button>)}
+          <button className="nav-item assistant-nav" onClick={openAssistant}><span className="nav-symbol" aria-hidden="true">✦</span>{role==='student'?'AI 學習助理':'AI 教學助理'}</button>
         </nav>
         <div className="sidebar-footer">
           <span className="connection-dot" />
@@ -224,13 +224,9 @@ function App() {
         <div className="content">
           <section className="page-heading">
             <div>
-              <p className="eyebrow">物件導向程式設計</p>
-              <h1>{activeAdvanced ? (activeAdvanced.id==='recommendation'&&role==='teacher'?'題目教學建議':activeAdvanced.label) : activeBehavior ? activeBehavior.label : page === 'participation' ? (role === 'teacher' ? '課程參與與完成情況' : '個人學習進度') : page === 'difficulty' ? '題目與章節難度' : page === 'courses' ? (role==='teacher'?'課程資料':'我的課程') : role === 'teacher' ? '教師學習儀表板' : '個人學習儀表板'}</h1>
-              <p className="subtitle">
-                {activeAdvanced ? activeAdvanced.hint : activeBehavior ? activeBehavior.hint : page === 'participation' ? '檢視修課參與、題目完成及章節進度。' : page === 'difficulty' ? '比較首次通過率、期間通過率及平均提交次數。' : role === 'teacher' ? '掌握課程參與情況與整體學習活動。' : '查閱個人學習紀錄、完成進度與班級整體統計。'}
-              </p>
+              <h1>{activeGroup.label}</h1>
             </div>
-            <span className="scope-label">{role==='student'?'學生 '+studentId:courses.length>0?courses.length+' 門正式 OOP 課程':'課程資料'}</span>
+            <span className="scope-label">{scoped.role==='student'?'學生 '+scoped.studentId:courseId?'班級分析':courses.length>0?courses.length+' 門正式 OOP 課程':'課程資料'}</span>
           </section>
 
           {courseRequest.error && <div className="notice error">{courseRequest.error}</div>}
@@ -240,18 +236,19 @@ function App() {
               <option value="">全部 OOP 課程</option>
               {courses.map(c=><option key={c.unit_id} value={c.unit_id}>{c.course_name??'未命名課程'}</option>)}
             </select></label>
-            <label><span>設定個人檢視對象（教師端）</span><select disabled={!courseId||studentsRequest.loading} value={profile.courseId===courseId?profile.studentId:''} onChange={e=>{if(e.target.value)setProfile({courseId,studentId:e.target.value})}}>
-              <option value="">{!courseId?'請先選擇課程':studentsRequest.loading?'載入中…':'選擇學生'}</option>
+            <label><span>分析對象</span><select aria-label="分析對象" disabled={!courseId||studentsRequest.loading||!!studentsRequest.error} value={teacherStudentId} onChange={e=>chooseTeacherStudent(e.target.value)}>
+              <option value="">{!courseId?'全部課程（請先選課程以篩選學生）':studentsRequest.loading?'載入中…':'全班學生'}</option>
               {(studentsRequest.data??[]).map(s=><option key={s.student_id} value={s.student_id}>學生 {s.student_id}</option>)}
             </select></label>
-            <div className="profile-handoff"><span>目前個人檢視：學生 {profile.studentId} · {profileCourse?.course_name??'課程 '+profile.courseId}</span><button className="outline-button" onClick={()=>switchRole('student')}>查看個人儀表板</button></div>
+            <div className="profile-handoff teacher-scope-handoff"><span>{classOnlyPage?(page==='grades'?'全班成績清單 · 可點選學生檢視個人':'本分頁呈現班級統計'):studentId?'正在分析：學生 '+studentId+'（教師端）':courseId?'正在分析：全班學生':'正在分析：全部 OOP 課程'}</span>{studentId&&<button className="outline-button" onClick={()=>chooseTeacherStudent('')}>返回全班</button>}{page!=='grades'&&<button className="outline-button" onClick={()=>selectPage('grades')}>查看學生成績</button>}{classOnlyPage&&studentId&&<button className="outline-button" onClick={()=>selectPage('overview')}>個人分析</button>}</div>
           </section>:<section className="filters personal-scope">
             <div><small>目前學習課程</small><strong>{selectedCourse?.course_name??'課程 '+courseId}</strong></div>
             <div><small>目前學生</small><strong>學生 {studentId}</strong></div>
           </section>}
+          {activeGroup.items.length>1&&<nav className="page-tabs" aria-label={activeGroup.label+'分頁'}>{activeGroup.items.map(item=><button key={item.id} type="button" aria-current={page===item.id?'page':undefined} className={page===item.id?'active':''} onClick={()=>selectPage(item.id)}>{item.label}</button>)}</nav>}
           {studentsRequest.error && <div className="notice error">{studentsRequest.error}</div>}
 
-          {activeAdvanced ? <AdvancedPage key={activeAdvanced.id} feature={activeAdvanced.id} role={role} courseId={courseId} studentId={studentId}/> : activeBehavior ? <BehaviorPage key={activeBehavior.id} feature={activeBehavior.id} role={role} courseId={courseId} studentId={studentId}/> : page === 'participation' ? <ParticipationPage role={role} courseId={courseId} studentId={studentId}/> : page === 'difficulty' ? <DifficultyPage role={role} courseId={courseId}/> : page === 'courses' ? (
+          {role==='teacher'&&page==='grades'?<Gradebook key={courseId} courseId={courseId} selectedStudent={teacherStudentId} onInspect={inspectStudent}/>:page==='participation'?<ParticipationPage key={scopeKey} {...scoped}/>:detailIds.includes(page as DetailFeature)?<LearningDetail key={page+':'+scopeKey} feature={page as DetailFeature} scope={scoped}/>:advancedIds.includes(page as AdvancedFeature)?<AdvancedPage key={page+':'+scopeKey} feature={page as AdvancedFeature} {...scoped}/>:behaviorIds.includes(page as BehaviorFeature)?<BehaviorPage key={page+':'+scopeKey} feature={page as BehaviorFeature} {...scoped}/>:page==='difficulty'?<DifficultyPage key={courseId} role={role} courseId={courseId}/>:page === 'courses' ? (
             <section className="panel">
               <div className="panel-heading">
                 <div><h2>{role==='teacher'?'課程清單':'我的修課資料'}</h2><p>{role==='teacher'?'依正式 OOP 課程篩選':'目前個人檢視所屬課程'}</p></div>
@@ -273,14 +270,14 @@ function App() {
             </section>
           ) : (
             <>
-              {(role==='teacher'?teacherRequest.error:studentRequest.error)&&<div className="notice error">{role==='teacher'?teacherRequest.error:studentRequest.error}</div>}
-              <Dashboard role={role} courseId={courseId} studentId={studentId} overview={summary} personal={personal} courses={courses} onCourses={()=>selectPage('courses')}/>
+              {(scoped.role==='teacher'?teacherRequest.error:studentRequest.error)&&<div className="notice error">{scoped.role==='teacher'?teacherRequest.error:studentRequest.error}</div>}
+              <Dashboard key={scopeKey} {...scoped} overview={summary} personal={personal} courses={courses} onNavigate={selectPage}/>
             </>
           )}
         </div>
       </main>
       {assistantOpen && <button type="button" className="mobile-backdrop assistant-backdrop" aria-label="關閉 AI 助理" onClick={()=>setAssistantOpen(false)}/>}
-      {assistantOpen&&<Assistant scope={{role,courseId,studentId}} page={page} title={activeAdvanced?.label||activeBehavior?.label||(page==='overview'?'學習總覽':page==='participation'?'課程參與與完成':page==='difficulty'?'題目與章節難度':'課程資料')} onClose={()=>setAssistantOpen(false)}/>}
+      {assistantOpen&&<Assistant scope={scoped} viewerRole={role} page={page} title={activeGroup.label+' · '+activeItem.label} onClose={()=>setAssistantOpen(false)}/>}
     </div>
   )
 }
