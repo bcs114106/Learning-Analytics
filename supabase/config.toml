@@ -1,0 +1,4 @@
+project_id = "Learning-Analytics"
+
+[functions.learning-assistant]
+verify_jwt = false
