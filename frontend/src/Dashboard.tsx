@@ -1,4 +1,4 @@
-import {useEffect,useState,type ReactNode} from 'react'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {getData,type Scope} from './api'
 type Course={unit_id:number;course_name:string|null;student_count:number}
 type Overview={total_courses:number;total_students:number;total_enrollments:number;total_problems:number;total_submissions:number;total_actions:number}
@@ -18,29 +18,40 @@ const ratio=(n:number|undefined,d:number|undefined)=>n!=null&&d!=null&&d>0?100*n
 const bounds=(v:number|null|undefined)=>v==null?0:Math.min(100,Math.max(0,v))
 const palette=['#9875c5','#d595b1','#d1ac6f','#82ae9c','#a699d8','#c5a28d']
 type State={key:string;data:Record<string,any>;errors:string[];loading:boolean}
-function Panel({title,desc,children,extra=''}:{title:string;desc?:string;children:ReactNode;extra?:string}){
- return <section className={'panel dashboard-panel '+extra}><div className="panel-heading"><div><h2>{title}</h2>{desc&&<p>{desc}</p>}</div></div>{children}</section>
+function Panel({title,desc,children,extra='',action}:{title:string;desc?:string;children:ReactNode;extra?:string;action?:()=>void}){
+ return <section className={'panel dashboard-panel '+extra}><div className="panel-heading"><div><h2>{title}</h2>{desc&&<p>{desc}</p>}</div>{action&&<button className="dash-link" onClick={action}>查看明細 →</button>}</div>{children}</section>
 }
 function Empty({text='目前沒有足夠資料'}:{text?:string}){return <div className="dashboard-empty"><p>{text}</p></div>}
-function Ring({label,value,detail,tone}:{label:string;value:number|null|undefined;detail:string;tone:string}){
+function Ring({label,value,detail,tone,primary,primaryLabel}:{label:string;value:number|null|undefined;detail:string;tone:string;primary:string;primaryLabel:string}){
  const amount=bounds(value)
- return <article className={'metric dashboard-ring-card '+tone}><div className="dashboard-ring" style={{background:value==null?'var(--dash-track)':'conic-gradient(var(--ring-color) '+amount+'%,var(--dash-track) '+amount+'% 100%)'}} role="img" aria-label={label+' '+pct(value)}><div><strong>{pct(value)}</strong></div></div><div className="ring-copy"><h3>{label}</h3><p>{detail}</p></div></article>
+ return <article className={'metric dashboard-ring-card '+tone}><div className="ring-copy"><h3>{primaryLabel}</h3><strong className="dashboard-main-number">{primary}</strong><p>{detail}</p></div><div className="dashboard-ring-group"><div className="dashboard-ring" style={{background:value==null?'var(--dash-track)':'conic-gradient(var(--ring-color) '+amount+'%,var(--dash-track) '+amount+'% 100%)'}} role="img" aria-label={label+' '+pct(value)}><div><strong>{pct(value)}</strong></div></div><span>{label}</span></div></article>
 }
 function WeekChart({weeks}:{weeks:any[]}){
- const shown=weeks.slice(-10)
- if(!shown.length)return <Empty text="尚無具有效日期的提交紀錄"/>
- const n=shown.length,max=Math.max(1,...shown.flatMap(r=>[r.submissions||0,r.new_passed||0]))
- const x=(i:number)=>45+(n===1?245:i*490/(n-1)),y=(v:number)=>164-135*v/max
+ const container=useRef<HTMLDivElement>(null)
+ const [width,setWidth]=useState(570)
+ useEffect(()=>{
+   const element=container.current
+   if(!element)return
+   const sync=()=>setWidth(Math.max(250,Math.round(element.getBoundingClientRect().width)))
+   sync()
+   if(typeof ResizeObserver==='undefined')return
+   const observer=new ResizeObserver(sync);observer.observe(element)
+   return()=>observer.disconnect()
+ },[])
+ const shown=weeks.slice(-10),n=shown.length
+ const max=Math.max(4,Math.ceil(Math.max(0,...shown.flatMap(r=>[r.submissions||0,r.new_passed||0]))/4)*4)
+ const left=42,right=width-17,x=(i:number)=>left+(n===1?(right-left)/2:i*(right-left)/Math.max(1,n-1)),y=(v:number)=>142-111*v/max
  const series=(key:string)=>shown.map((r,i)=>x(i)+','+y(Number(r[key]||0))).join(' ')
- return <><div className="dash-chart-legend"><span><i className="swatch purple"/>提交次數</span><span><i className="swatch pink"/>新增通過題目組合</span></div><svg className="dashboard-line" viewBox="0 0 570 202" role="img" aria-label="最近十個有提交紀錄的週之提交及新增通過趨勢">
- {Array.from({length:5},(_,i)=>i/4).map(v=><g key={v}><line x1="45" x2="535" y1={y(max*v)} y2={y(max*v)} className="dash-gridline"/><text x="36" y={y(max*v)+4} textAnchor="end" className="dash-axis">{fmt(Math.round(max*v))}</text></g>)}
- <polyline points={series('submissions')} fill="none" stroke="#9875c5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
- <polyline points={series('new_passed')} fill="none" stroke="#d595b1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
- {shown.map((r,i)=><g key={String(r.week)+i}><circle cx={x(i)} cy={y(r.submissions||0)} r="4" fill="#9875c5"><title>{r.week} · 提交 {r.submissions} 次</title></circle><circle cx={x(i)} cy={y(r.new_passed||0)} r="4" fill="#d595b1"><title>{r.week} · 新增通過 {r.new_passed}</title></circle>{(i===0||i===n-1||i%Math.max(1,Math.ceil(n/5))===0)&&<text x={x(i)} y="187" textAnchor="middle" className="dash-axis">{String(r.week).slice(5)}</text>}</g>)}
- </svg></>
+ return <div ref={container} className="dash-week">{!shown.length?<Empty text="尚無具有效日期的提交紀錄"/>:<><div className="dash-chart-legend"><span><i className="swatch purple"/>提交次數</span><span><i className="swatch pink"/>新增通過題目組合</span></div><svg className="dashboard-line" viewBox={'0 0 '+width+' 168'} role="img" aria-label="最近十個有提交紀錄的週之提交及新增通過趨勢">
+ {Array.from({length:5},(_,i)=>i/4).map(v=><g key={v}><line x1={left} x2={right} y1={y(max*v)} y2={y(max*v)} className="dash-gridline"/><text x={left-6} y={y(max*v)+4} textAnchor="end" className="dash-axis">{fmt(Math.round(max*v))}</text></g>)}
+ <polygon points={x(0)+',142 '+series('submissions')+' '+x(n-1)+',142'} fill="#9875c5" opacity=".10"/>
+ <polyline points={series('submissions')} fill="none" stroke="#9875c5" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round"/>
+ <polyline points={series('new_passed')} fill="none" stroke="#d595b1" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round"/>
+ {shown.map((r,i)=><g key={String(r.week)+i}><circle cx={x(i)} cy={y(r.submissions||0)} r="3.5" fill="#9875c5"><title>{r.week} · 提交 {r.submissions} 次</title></circle><circle cx={x(i)} cy={y(r.new_passed||0)} r="3.5" fill="#d595b1"><title>{r.week} · 新增通過 {r.new_passed}</title></circle>{(i===0||i===n-1||i%Math.max(1,Math.ceil(n/(width<430?4:8)))===0)&&<text x={x(i)} y="160" textAnchor="middle" className="dash-axis">{String(r.week).slice(5)}</text>}</g>)}
+ </svg></>}</div>
 }
 function ChapterChart({rows,cohort,student}:{rows:any[];cohort:any[];student:boolean}){
- const ordered=rows.filter(r=>r.completion_rate!=null).slice(0,10)
+ const ordered=rows.filter(r=>r.completion_rate!=null).slice(0,6)
  const averages=new Map(cohort.map(r=>[String(r.chapter_id)+':'+String(r.unit_id),r.completion_rate]))
  if(!ordered.length)return <Empty text="沒有可比較的章節完成紀錄"/>
  return <><div className="dash-chart-legend"><span><i className="swatch purple"/>{student?'個人完成率':'章節完成率'}</span>{student&&cohort.length>0&&<span><i className="swatch pink"/>班級整體</span>}</div><div className="dash-chapters">{ordered.map((r,i)=>{
@@ -56,7 +67,8 @@ function ErrorChart({categories}:{categories:any[]}){
  const segments=rows.map((r,i)=>{const to=from+100*Number(r.count)/total;const part=palette[i%palette.length]+' '+from+'% '+to+'%';from=to;return part})
  return <div className="dash-error-layout"><div className="dash-error-donut" role="img" aria-label={'明確失敗紀錄 '+total+' 筆'} style={{background:'conic-gradient('+segments.join(',')+')'}}><div><strong>{fmt(total)}</strong><span>明確失敗</span></div></div><div className="dash-error-legend">{rows.map((r,i)=><div key={r.name}><span><i style={{background:palette[i%palette.length]}}/>{r.name}</span><b>{fmt(r.count)}</b></div>)}</div></div>
 }
-export function Dashboard({role,courseId,studentId,overview,personal,courses,onCourses}:{role:Scope['role'];courseId:string;studentId:string;overview:Overview|null;personal:Personal|null;courses:Course[];onCourses:()=>void}){
+type DashboardPage='courses'|'progress'|'participation'|'errors'|'habits'|'replay'|'recommendation'|'diagnosis'
+export function Dashboard({role,courseId,studentId,overview,personal,courses,onNavigate}:{role:Scope['role'];courseId:string;studentId:string;overview:Overview|null;personal:Personal|null;courses:Course[];onNavigate:(page:DashboardPage)=>void}){
  const student=role==='student',ready=!student||!!(courseId&&studentId)
  const key=role+':'+courseId+':'+studentId
  const [state,setState]=useState<State>({key:'',data:{},errors:[],loading:true})
@@ -87,38 +99,30 @@ export function Dashboard({role,courseId,studentId,overview,personal,courses,onC
  const judgedPass=e?.judged>0?100-e.error_rate:null
  const classRate=cohortAllowed?classSummary.completion_rate:null
  const cards=student?[
-  ['作答覆蓋率',personalAttempt,'曾作答題目 ÷ 納入題目','lavender'],
-  ['題目完成率',p?.completion_rate,cohortAllowed?'班級整體 '+pct(classRate):'個人通過題目 ÷ 納入題目','rose'],
-  ['明確評測通過率',judgedPass,'通過評測筆數 ÷ 明確評測筆數','sand'],
-  ['準時提交率',dl?.on_time_rate,'準時首次提交 ÷ 有有效首次提交','lavender'],
+  {primaryLabel:'提交紀錄',primary:fmt(personal?.submissions),label:'明確評測通過率',value:judgedPass,detail:'明確評測 '+fmt(e?.judged)+' 次',tone:'lavender'},
+  {primaryLabel:'已通過題目',primary:fmt(person?.passed),label:'題目完成率',value:p?.completion_rate,detail:'納入 '+fmt(person?.required)+' 題'+(cohortAllowed?' · 班級 '+pct(classRate):''),tone:'rose'},
+  {primaryLabel:'曾作答題目',primary:fmt(person?.attempted),label:'作答覆蓋率',value:personalAttempt,detail:'課程題目 '+fmt(personal?.total_problems),tone:'sand'},
+  {primaryLabel:'活躍天數',primary:fmt(d.habits?.summary?.average_active_days),label:'準時提交率',value:dl?.on_time_rate,detail:'操作紀錄 '+fmt(personal?.actions)+' 筆',tone:'lavender'}
  ]:[
-  ['課程參與率',p?.participation_rate,'已有提交人次 ÷ 適用修課人次','lavender'],
-  ['題目完成率',p?.completion_rate,'全部通過題數 ÷ 應完成題數','rose'],
-  ['首次通過率',d.difficulty?.summary?.first_pass_rate,'首次通過 ÷ 首次明確評測題目組合','sand'],
-  ['準時提交率',dl?.on_time_rate,'準時首次提交 ÷ 有有效首次提交','lavender'],
- ]
- const nums=student?[
-  ['提交紀錄',personal?.submissions],['曾作答題目',personal?.attempted_problems],['課程題目',personal?.total_problems],['操作紀錄',personal?.actions]
- ]:[
-  ['課程數',overview?.total_courses],['學生 ID 數',overview?.total_students],['修課紀錄',overview?.total_enrollments],['題目數',overview?.total_problems],['提交紀錄',overview?.total_submissions],['操作紀錄',overview?.total_actions]
+  {primaryLabel:'學生 ID 數',primary:fmt(overview?.total_students),label:'課程參與率',value:p?.participation_rate,detail:'修課紀錄 '+fmt(overview?.total_enrollments),tone:'lavender'},
+  {primaryLabel:'課程題目數',primary:fmt(overview?.total_problems),label:'題目完成率',value:p?.completion_rate,detail:'正式 OOP 課程 '+fmt(overview?.total_courses)+' 門',tone:'rose'},
+  {primaryLabel:'提交紀錄',primary:fmt(overview?.total_submissions),label:'首次通過率',value:d.difficulty?.summary?.first_pass_rate,detail:'以首筆明確評測組合計算',tone:'sand'},
+  {primaryLabel:'操作紀錄',primary:fmt(overview?.total_actions),label:'準時提交率',value:dl?.on_time_rate,detail:'準時首次提交 ÷ 有效首次提交',tone:'lavender'}
  ]
  const ranked=[...courses].sort((a,b)=>b.student_count-a.student_count).filter(c=>!courseId||String(c.unit_id)===courseId).slice(0,6)
+ const recent=(d.errors?.timeline??[]).slice(0,4)
  return <div className="dashboard">
-  <div className="dashboard-numbers">{nums.map(([label,value])=><div className="dash-number" key={String(label)}><span>{label}</span><strong>{fmt(value as number|undefined)}</strong></div>)}</div>
   {active.loading?<p className="dashboard-status" role="status">正在讀取分析結果…</p>:active.errors.length>0?<p className="notice error">部分分析結果尚未載入，已保留可取得的指標。</p>:null}
-  <div className="dashboard-rings">{cards.map(([label,value,detail,tone])=><Ring key={String(label)} label={String(label)} value={value as number|null|undefined} detail={String(detail)} tone={String(tone)}/>)}</div>
+  <div className="dashboard-rings">{cards.map(card=><Ring key={card.primaryLabel} {...card}/>)}</div>
   <div className="dashboard-primary">
-   <Panel title="學習活動趨勢" desc="最近 10 個有提交紀錄的週"><WeekChart weeks={d.progress?.weeks??[]}/></Panel>
-   <Panel title="錯誤類型分布" desc="僅統計明確失敗評測"><ErrorChart categories={d.errors?.categories??[]}/></Panel>
+   <Panel title="學習活動趨勢" desc="最近 10 個有提交紀錄的週" action={()=>onNavigate('progress')}><WeekChart weeks={d.progress?.weeks??[]}/></Panel>
+   <Panel title={student?'章節練習進度':'各章節完成情況'} desc={student?(cohortAllowed?'個人與含本人之班級整體統計':'班級有效樣本不足 5 人次時不顯示比較'):'依章節學生與題目組合計算'} action={()=>onNavigate('participation')}><ChapterChart rows={d.participation?.chapters??[]} cohort={cohortAllowed?d.cohort?.chapters??[]:[]} student={student}/></Panel>
   </div>
-  <div className="dashboard-secondary">
-   <Panel title={student?'章節完成率與班級比較':'各章節完成情況'} desc={student?(cohortAllowed?'班級整體為包含本人之合計完成率，僅呈現統計值':'班級有效樣本不足 5 人次時不顯示比較'):'依章節學生與題目組合計算，最多呈現前 10 個有效章節'}>
-    <ChapterChart rows={d.participation?.chapters??[]} cohort={cohortAllowed?d.cohort?.chapters??[]:[]} student={student}/>
-   </Panel>
-   <Panel title={student?'學習習慣與改善重點':'課程參與概況'} desc={student?'以本人有紀錄的學習活動進行統計':'各課程不重複修課學生 ID 數'}>
-    {student?<div className="dashboard-habit-stats">{[['活躍天數',d.habits?.summary?.average_active_days,'具有有效操作或提交日期'],['反覆失敗題目組合',e?.repeat_failure_pairs,'發生相鄰明確失敗'],['逾期未提交題目',dl?.overdue,'有效期限已過且未提交'],['錯誤修正率',e?.repair_rate==null?null:pct(e.repair_rate),'失敗後下一筆明確評測通過']].map(([label,v,detail])=><div key={String(label)}><span>{label}</span><strong>{typeof v==='string'?v:fmt(v as number|null|undefined)}</strong><small>{detail}</small></div>)}</div>:<><div className="bars">{ranked.map(c=><div className="bar-row" key={c.unit_id}><span title={c.course_name??''}>{c.course_name}</span><div className="bar-track"><div style={{width:100*c.student_count/Math.max(1,...ranked.map(x=>x.student_count))+'%'}}/></div><strong>{fmt(c.student_count)}</strong></div>)}</div><button className="outline-button dashboard-more" onClick={onCourses}>查看課程資料</button></>}
-   </Panel>
+  <div className={'dashboard-secondary '+(student?'dashboard-personal-bottom':'')}>
+   {student?<Panel title="最近提交紀錄" action={()=>onNavigate('replay')}><div className="table-scroll dash-recent"><table><thead><tr><th>提交時間</th><th>題目</th><th>評測狀態</th></tr></thead><tbody>{recent.map((r:any,i:number)=><tr key={i}><td>{String(r.time).replace('T',' ').slice(0,16)}</td><td title={r.problem}>{r.problem}</td><td><span className={'dash-status-tag '+(r.category==='全部通過'?'passed':'')}>{r.category}</span></td></tr>)}</tbody></table>{!recent.length&&<p className="empty">尚無具有效時間的提交紀錄。</p>}</div></Panel>:<Panel title="課程參與概況" desc="各課程不重複修課學生 ID 數" action={()=>onNavigate('courses')}><div className="bars">{ranked.map(c=><div className="bar-row" key={c.unit_id}><span title={c.course_name??''}>{c.course_name}</span><div className="bar-track"><div style={{width:100*c.student_count/Math.max(1,...ranked.map(x=>x.student_count))+'%'}}/></div><strong>{fmt(c.student_count)}</strong></div>)}</div></Panel>}
+   <Panel title="錯誤類型分布" desc="明確失敗評測" action={()=>onNavigate('errors')}><ErrorChart categories={d.errors?.categories??[]}/></Panel>
+   <Panel title={student?'下一步練習':'教學關注重點'} action={()=>onNavigate(student?'recommendation':'diagnosis')}><div className="dashboard-habit-stats">{[['反覆失敗組合',e?.repeat_failure_pairs],['逾期未提交',dl?.overdue],['錯誤修正率',pct(e?.repair_rate)],['平均活躍天數',d.habits?.summary?.average_active_days]].map(([label,v])=><div key={String(label)}><span>{label}</span><strong>{typeof v==='string'?v:fmt(v as number|null|undefined)}</strong></div>)}</div></Panel>
   </div>
-  <p className="dashboard-footnote">百分比依各指標的有效分母計算；「—」代表尚無足夠資料，與 0% 不同。</p>
+  <p className="dashboard-footnote">「—」代表尚無足夠資料；百分比依各指標的有效分母計算。首頁顯示前 6 個有效章節，完整結果請查看明細。</p>
  </div>
 }
