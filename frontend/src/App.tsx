@@ -1,108 +1,176 @@
-import { apiFetch, type Scope } from "./api"
-import { useEffect, useRef, useState } from 'react'
-import { ParticipationPage, DifficultyPage } from './AnalysisPages'
-import { BehaviorPage, type BehaviorFeature } from './BehaviorPages'
+import { readStored, useStored, writeStored } from '@/context/useStored'
+import { scopeBadgeStyle, outlineButtonStyle, noticeStyle } from '@/components/common/styles'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ParticipationPage, DifficultyPage } from '@/pages/shared/AnalysisPages'
+import { BehaviorPage } from '@/pages/shared/BehaviorPages'
 
-import { AdvancedPage, type AdvancedFeature } from './AdvancedPages'
-import { Assistant } from './Assistant'
-import { Dashboard } from './Dashboard'
-import { LearningDetail, type DetailFeature } from './LearningDetail'
-import { Gradebook } from './Gradebook'
+import { AdvancedPage } from '@/pages/shared/AdvancedPages'
+import { Assistant } from '@/features/ai-assistant/Assistant'
+import { LearningDetail } from '@/pages/shared/LearningDetail'
+import { Gradebook } from '@/pages/teacher/Gradebook'
+import { useRole } from '@/context/useRole'
+import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router'
+import { RoleProvider } from '@/context/RoleContext'
+import { Sidebar } from '@/components/layout/Sidebar'
+import { Navbar } from '@/components/layout/Navbar'
+import { getMenus, behaviorIds, advancedIds, detailIds, type Page } from '@/components/layout/navigation'
+import { Courses } from '@/pages/shared/Courses'
+import { StudentDashboard } from '@/pages/student/StudentDashboard'
+import { TeacherDashboard } from '@/pages/teacher/TeacherDashboard'
+import type { Role } from '@/types/user'
 
-type Role = 'student' | 'teacher'
-type Page = 'overview' | 'courses' | 'grades' | 'participation' | 'difficulty' | BehaviorFeature | AdvancedFeature | DetailFeature
-type Item={id:Page;label:string}
-type Group={id:string;label:string;symbol:string;items:Item[]}
-const behaviorIds:BehaviorFeature[]=['errors','habits','deadlines','feedback','progress']
-const advancedIds:AdvancedFeature[]=['clustering','diagnosis','recommendation','report']
-const detailIds:DetailFeature[]=['solve','replay','weakchapters','stuck']
-function getMenus(role:Role):Group[]{
- const student=role==='student'
- return [
-  {id:'overview',label:student?'個人學習儀表板':'教師學習儀表板',symbol:'▦',items:[{id:'overview',label:student?'個人儀表板':'學習儀表板'},{id:'courses',label:student?'我的課程':'課程資料'}]},
-  {id:'learning',label:'學習習慣與表現',symbol:'↗',items:[{id:'habits',label:'練習習慣'},{id:'participation',label:'章節表現'},{id:'progress',label:'進步趨勢'},{id:'deadlines',label:'期限觀察'},...(student?[{id:'clustering' as const,label:'學習行為分群'}]:[{id:'grades' as const,label:'學生成績與表現'}])]},
-  {id:'solving',label:'解題與錯誤歷程',symbol:'⌘',items:[{id:'solve',label:'解題概況'},{id:'errors',label:'錯誤類型'},{id:'replay',label:'提交回放'},{id:'feedback',label:'回饋分析'},{id:'difficulty',label:'題目與章節難度'}]},
-  {id:'diagnosis',label:'學習弱點診斷',symbol:'◎',items:student?[{id:'weakchapters',label:'待加強章節'},{id:'stuck',label:'卡關題目'},{id:'diagnosis',label:'關注提醒'}]:[{id:'weakchapters',label:'待加強章節'},{id:'diagnosis',label:'關注名單'},{id:'clustering',label:'學習行為分群'}]},
-  {id:'recommend',label:student?'學習推薦與報告':'教學建議與報告',symbol:'▤',items:[{id:'recommendation',label:student?'練習清單':'題目教學建議'},{id:'report',label:student?'學習報告':'班級分析報告'}]},
- ]
-}
-type Course = { unit_id: number; course_name: string | null; student_count: number }
-type Student = { student_id: number }
-type Overview = {
-  total_courses: number
-  total_students: number
-  total_enrollments: number
-  total_problems: number
-  total_submissions: number
-  total_actions: number
-}
-type StudentOverview = {
-  submissions: number
-  attempted_problems: number
-  total_problems: number
-  actions: number
-}
-type Remote<T> = { url: string | null; data: T | null; error: string; loading: boolean }
+const errorNoticeStyle = noticeStyle + ' tablet:max-w-full'
+const filterBarStyle =
+  'flex [align-items:end] gap-4.5 flex-wrap bg-white ' +
+  '[border:1px_solid_#ebe8f1] rounded-[14px] py-4.5 px-[21px] mb-6.5 ' +
+  '[box-shadow:0_2px_8px_#3d305006] min-w-0 compact:p-[15px] ' +
+  'tablet:max-w-full tablet:gap-3 tablet:p-4 tablet:mb-5 ' +
+  'phone:p-3.5 phone:rounded-[13px] teacher:bg-night-panel teacher:border-night-border ' +
+  'teacher:[box-shadow:0_3px_12px_#100b2114] desktop:py-[9px] desktop:px-3 desktop:mb-2.5 desktop:gap-3 ' +
+  'desktop:rounded-[10px] desktop:items-center'
+const filterFieldStyle =
+  'flex flex-1 min-w-[200px] max-w-[410px] flex-col gap-2 ' +
+  'compact:flex-[1_1_100%] compact:min-w-0 tablet:w-full tablet:max-w-none ' +
+  'tablet:flex-[1_1_min(240px,100%)] tablet:min-w-0 ' +
+  'phone:flex-[1_1_100%] phone:max-w-none desktop:gap-1 desktop:min-w-[160px] desktop:max-w-[340px]'
+const filterCaptionStyle =
+  'text-[12px] font-[650] text-[#726c82] teacher:text-[#c7badb] ' + 'desktop:text-[11px]'
+const filterSelectStyle =
+  'tablet:w-full tablet:min-h-11 desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] ' +
+  'desktop:text-[12px]'
+const profileButtonStyle = outlineButtonStyle + ' phone:w-full'
+const profileFieldStyle =
+  'flex flex-col gap-1.5 min-w-0 flex-[1_1_170px] desktop:flex-[0_1_auto] desktop:flex-row ' +
+  'desktop:items-center desktop:gap-[9px]'
+const profileCaptionStyle = 'text-[12px] text-[#81738f] desktop:whitespace-nowrap'
+const profileValueStyle = 'text-[15px] leading-[1.5] wrap-anywhere desktop:text-[13px]'
 
-function useRemote<T>(url: string | null) {
-  const [state, setState] = useState<Remote<T>>({
-    url: null, data: null, error: '', loading: false,
+export default function App() {
+  const [initialPage] = useState(() => {
+    const role = readStored<Role>('role', 'teacher')
+    const saved = readStored('page', 'overview')
+    return getMenus(role).some((g) => g.items.some((item) => item.id === saved)) ? saved : 'overview'
   })
-  useEffect(() => {
-    if (!url) return
-    const controller = new AbortController()
-    setState({ url, data: null, error: '', loading: true })
-    apiFetch(url, { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error('HTTP ' + response.status)
-        return response.json() as Promise<T>
-      })
-      .then(data => {
-        if (!controller.signal.aborted) setState({ url, data, error: '', loading: false })
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setState({ url, data: null, error: '資料載入失敗，請確認分析資料或後端服務。', loading: false })
-      })
-    return () => controller.abort()
-  }, [url])
-  return state.url === url
-    ? state
-    : { url, data: null, error: '', loading: !!url }
+  return (
+    <MemoryRouter initialEntries={['/' + initialPage]}>
+      <AppRoutes />
+    </MemoryRouter>
+  )
+}
+function AppRoutes() {
+  const page = useLocation().pathname.slice(1) as Page
+  return (
+    <RoleProvider page={page}>
+      <Workspace page={page} />
+    </RoleProvider>
+  )
+}
+// Restore after asynchronous data has given the page enough height.
+function useReloadScroll(page: Page) {
+  const initialPage = useRef<Page | null>(page)
+  useLayoutEffect(() => {
+    if (page !== initialPage.current) initialPage.current = null
+    const save = () => {
+      try {
+        sessionStorage.setItem('learning:scroll', JSON.stringify({ page, y: window.scrollY }))
+      } catch {
+        /* storage unavailable */
+      }
+    }
+    window.addEventListener('pagehide', save)
+    let observer: ResizeObserver | undefined
+    if (
+      page === initialPage.current &&
+      (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload'
+    ) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem('learning:scroll') ?? 'null')
+        if (saved?.page === page && saved.y > 0) {
+          observer = new ResizeObserver(() => {
+            window.scrollTo(0, saved.y)
+            if (window.scrollY >= saved.y - 1) observer?.disconnect()
+          })
+          observer.observe(document.body)
+        }
+      } catch {
+        /* no saved position */
+      }
+    }
+    const cancel = () => observer?.disconnect()
+    const timeout = window.setTimeout(cancel, 4000)
+    window.addEventListener('wheel', cancel)
+    window.addEventListener('touchstart', cancel)
+    return () => {
+      cancel()
+      clearTimeout(timeout)
+      window.removeEventListener('wheel', cancel)
+      window.removeEventListener('touchstart', cancel)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [page])
 }
 
-const fmt = (value: number | null | undefined) =>
-  value == null ? '—' : value.toLocaleString('zh-TW')
+function useAssistantPreferences(role: Role) {
+  // Start both roles with the previous shared settings on first upgrade.
+  const [defaults] = useState(() => ({
+    open: readStored('assistantOpen', false),
+    width: readStored('assistantWidth', 360, true),
+  }))
+  const teacherOpen = useStored('assistantOpen:teacher', defaults.open, true)
+  const studentOpen = useStored('assistantOpen:student', defaults.open, true)
+  const teacherWidth = useStored('assistantWidth:teacher', defaults.width, true)
+  const studentWidth = useStored('assistantWidth:student', defaults.width, true)
+  const [assistantOpen, setAssistantOpen] = role === 'teacher' ? teacherOpen : studentOpen
+  const [width, setWidth] = role === 'teacher' ? teacherWidth : studentWidth
+  return { assistantOpen, setAssistantOpen, width, setWidth }
+}
 
-function App() {
-  const [role, setRole] = useState<Role>('teacher')
-  const [page, setPage] = useState<Page>('overview')
-  const [teacherCourseId, setTeacherCourseId] = useState('')
-  const [teacherStudentId, setTeacherStudentId] = useState('')
-  // Verified in the supplied dataset: student 2090 has a course 64 enrollment.
-  // Teacher selects the profile; student mode only shows that profile.
-  const [profile, setProfile] = useState({courseId:'64',studentId:'2090'})
-  const courseId = role==='teacher'?teacherCourseId:profile.courseId
-  const studentId = role==='student'?profile.studentId:(teacherCourseId?teacherStudentId:'')
-  // The navigation role controls appearance; the data scope controls API filters.
-  const classOnlyPage = role==='teacher' && (page==='grades'||page==='courses'||page==='difficulty')
-  const scoped:Scope={role:role==='student'||(!classOnlyPage&&!!studentId)?'student':'teacher',courseId,studentId:classOnlyPage?'':studentId}
-  const scopeKey=scoped.role+':'+scoped.courseId+':'+scoped.studentId
-  const [search, setSearch] = useState('')
-  const [assistantOpen, setAssistantOpen] = useState(false)
+function Workspace({ page }: { page: Page }) {
+  const navigate = useNavigate()
+  const {
+    role,
+    scoped,
+    scopeKey,
+    courseId,
+    studentId,
+    courses,
+    courseRequest,
+    teacherStudentId,
+    studentsRequest,
+    selectedCourse,
+    changeCourse,
+    chooseTeacherStudent,
+    classOnlyPage,
+    switchRole,
+  } = useRole()
+  const [search, setSearch] = useStored('courseSearch', '')
+  const { assistantOpen, setAssistantOpen, width, setWidth } = useAssistantPreferences(role)
   const [menuOpen, setMenuOpen] = useState(false)
-  const menuButton = useRef<HTMLButtonElement>(null)
-
-  // Keep role and appearance in sync, including the mobile browser chrome.
-  useEffect(() => {
-    document.documentElement.dataset.learningRole = role
-    const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    theme?.setAttribute('content', role === 'teacher' ? '#211b2e' : '#7962a4')
-    return () => {
-      delete document.documentElement.dataset.learningRole
-      theme?.setAttribute('content', '#7962a4')
+  useReloadScroll(page)
+  const tabs = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const nav = tabs.current
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !active) return
+    const reveal = () => {
+      const item = active.getBoundingClientRect()
+      const bounds = nav.getBoundingClientRect()
+      if (item.left < bounds.left || item.right > bounds.right) {
+        nav.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2
+      }
     }
-  }, [role])
+    const observer = new ResizeObserver(reveal)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [page, role])
+  const [collapsed, setCollapsed] = useStored('collapsed', false, true)
+  const [themes, setThemes] = useStored('themes', { teacher: true, student: false }, true)
+  const dark = themes[role]
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#211b2e' : '#7962a4')
+  }, [dark])
+  const menuButton = useRef<HTMLButtonElement>(null)
 
   // Mobile drawers are overlays: avoid scrolling the dashboard behind them.
   useEffect(() => {
@@ -117,7 +185,10 @@ function App() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       if (assistantOpen) setAssistantOpen(false)
-      else if (menuOpen) { setMenuOpen(false); menuButton.current?.focus() }
+      else if (menuOpen) {
+        setMenuOpen(false)
+        menuButton.current?.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -125,10 +196,11 @@ function App() {
       mq.removeEventListener('change', sync)
       window.removeEventListener('keydown', onKey)
     }
-  }, [menuOpen, assistantOpen])
+  }, [menuOpen, assistantOpen, setAssistantOpen])
 
   function selectPage(next: Page) {
-    setPage(next)
+    writeStored('page', next)
+    navigate('/' + next, { replace: true })
     setMenuOpen(false)
     window.scrollTo(0, 0)
   }
@@ -143,143 +215,294 @@ function App() {
     setAssistantOpen(true)
   }
 
-  const courseRequest = useRemote<Course[]>('/api/courses?oop_only=true')
-  const courses = courseRequest.data ?? []
-  const selectedCourse = courses.find(c => String(c.unit_id) === courseId)
-  const teacherRequest = useRemote<Overview>(
-    scoped.role === 'teacher' && page === 'overview' ? '/api/dashboard' + (courseId ? '?unit_id=' + courseId : '') : null
-  )
-  const studentsRequest = useRemote<Student[]>(
-    role === 'teacher' && courseId ? '/api/courses/' + courseId + '/students' : null
-  )
-  const studentRequest = useRemote<StudentOverview>(
-    scoped.role === 'student' && page === 'overview' && courseId && studentId
-      ? '/api/courses/' + courseId + '/students/' + studentId + '/overview' : null
-  )
-  const menus=getMenus(role)
-  const activeGroup=menus.find(g=>g.items.some(item=>item.id===page))??menus[0]
-  const activeItem=activeGroup.items.find(item=>item.id===page)??activeGroup.items[0]
-  const summary = teacherRequest.data
-  const personal = studentRequest.data
-  const filteredCourses = courses.filter(c =>
-    (role==='teacher'||String(c.unit_id)===profile.courseId) && (c.course_name ?? '').toLowerCase().includes(search.trim().toLowerCase())
-  )
-  function switchRole(next: Role) {
+  const menus = getMenus(role)
+  const activeGroup = menus.find((g) => g.items.some((item) => item.id === page)) ?? menus[0]
+  const activeItem = activeGroup.items.find((item) => item.id === page) ?? activeGroup.items[0]
+
+  function changeRole(next: Role) {
     if (next === role) return
-    setRole(next)
+    switchRole(next)
     selectPage('overview')
     setSearch('')
   }
-
-  function changeCourse(id: string) {
-    if(role==='teacher'){
-      if(id!==teacherCourseId)setTeacherStudentId('')
-      setTeacherCourseId(id)
-    }
-  }
-
-  function chooseTeacherStudent(id:string){
-    setTeacherStudentId(id)
-    if(id&&teacherCourseId)setProfile({courseId:teacherCourseId,studentId:id})
-  }
-  function inspectStudent(id:string){
+  function inspectStudent(id: string) {
     chooseTeacherStudent(id)
     selectPage('overview')
   }
 
   return (
-    <div className={'shell role-'+role}>
-      {menuOpen && <button type="button" className="mobile-backdrop" aria-label="關閉功能選單" onClick={closeMenu}/>}
-      <aside id="main-sidebar" className={'sidebar'+(menuOpen?' menu-open':'')}>
-        <div className="mobile-drawer-heading"><strong>功能選單</strong><button type="button" className="mobile-drawer-close" onClick={closeMenu} aria-label="關閉功能選單">×</button></div>
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true"><span /><span /><span /></div>
-          <div><strong>Learning Analytics</strong><small>程式設計學習分析</small></div>
-        </div>
-        <div className="nav-section">{role==='student'?'學生學習分析':'教師教學分析'}</div>
-        <nav aria-label="主要選單">
-          {menus.map(group=><button key={group.id} type="button" className={'nav-item '+(activeGroup.id===group.id?'selected':'')} aria-current={activeGroup.id===group.id?'page':undefined} onClick={()=>selectPage(group.items[0].id)}><span className="nav-symbol" aria-hidden="true">{group.symbol}</span><span>{group.label}</span></button>)}
-          <button className="nav-item assistant-nav" onClick={openAssistant}><span className="nav-symbol" aria-hidden="true">✦</span>{role==='student'?'AI 學習助理':'AI 教學助理'}</button>
-        </nav>
-        <div className="sidebar-footer">
-          <span className="connection-dot" />
-          <span>{courseRequest.error ? '資料連線異常' : courseRequest.loading ? '連線中' : (import.meta.env.PROD?'分析資料已載入':'資料服務已連線')}</span>
-        </div>
-      </aside>
+    <div
+      className={`shell flex min-h-screen tablet:block role-${role} ${dark ? 'theme-dark' : ''} ${collapsed ? 'collapsed' : ''} ${assistantOpen ? 'assistant-open' : ''}`}
+      style={{ '--panel-width': width + 'px' } as React.CSSProperties}
+    >
+      <Sidebar {...{ menuOpen, closeMenu, menus, activeGroup, selectPage, openAssistant }} />
+      <main className="workspace flex-1 min-w-0 tablet:w-full tablet:max-w-full teacher:bg-night-bg">
+        <Navbar
+          {...{
+            menuOpen,
+            menuButton,
+            setMenuOpen,
+            setAssistantOpen,
+            assistantOpen,
+            dark,
+            collapsed,
+            setCollapsed,
+          }}
+          toggleTheme={() => setThemes({ ...themes, [role]: !dark })}
+          switchRole={changeRole}
+        />
 
-      <main className="workspace">
-        <header className="topbar">
-          <div className="topbar-brand">
-            <button type="button" ref={menuButton} className="mobile-menu-toggle" aria-label="開啟功能選單" aria-expanded={menuOpen} aria-controls="main-sidebar" onClick={()=>setMenuOpen(v=>!v)}><span aria-hidden="true">☰</span></button>
-            <div className="topbar-title">AI 智慧程式設計學習分析系統</div>
-          </div>
-          <div className="header-actions"><button className="assistant-toggle" onClick={()=>{setMenuOpen(false);setAssistantOpen(v=>!v)}}>✦ {role==='student'?'AI 學習助理':'AI 教學助理'}</button><div className="role-control" aria-label="身分切換">
-            <button aria-pressed={role === 'student'} className={role === 'student' ? 'active' : ''}
-              onClick={() => switchRole('student')}>學生端</button>
-            <button aria-pressed={role === 'teacher'} className={role === 'teacher' ? 'active' : ''}
-              onClick={() => switchRole('teacher')}>教師端</button>
-          </div></div>
-        </header>
-
-        <div className="content">
-          <section className="page-heading">
-            <div>
-              <h1>{activeGroup.label}</h1>
+        <div
+          className={
+            'content tablet:[&>section]:max-w-full tablet:[&>div]:max-w-full max-w-[1440px] my-0 mx-auto pt-8.5 ' +
+            'pb-[50px] px-9.5 min-w-0 laptop:py-7 laptop:px-6 ' +
+            'compact:py-5.5 compact:px-4 tablet:w-full tablet:max-w-full tablet:pt-6 ' +
+            'tablet:pb-[max(40px,env(safe-area-inset-bottom))] tablet:px-5 ' +
+            'phone:pt-5 phone:pb-[max(34px,env(safe-area-inset-bottom))] phone:px-[13px] ' +
+            'phone:pl-[max(13px,env(safe-area-inset-left))] phone:pr-[max(13px,env(safe-area-inset-right))] ' +
+            'desktop:max-w-[1800px] desktop:pt-4 desktop:pb-6 desktop:px-5.5 ' +
+            'notebook:p-3.5'
+          }
+        >
+          <section
+            className={
+              'page-heading flex items-end justify-between gap-[16px] mb-[24px] ' +
+              'desktop:mb-[10px] desktop:items-center tablet:gap-[10px] tablet:mb-[20px] ' +
+              'compact:items-start compact:flex-col phone:mb-[16px] phone:gap-[5px] ' +
+              'tablet:max-w-full'
+            }
+          >
+            <div className="min-w-0">
+              <h1 className="desktop:text-[25px] phone:text-[22px]">{activeGroup.label}</h1>
             </div>
-            <span className="scope-label">{scoped.role==='student'?'學生 '+scoped.studentId:courseId?'班級分析':courses.length>0?courses.length+' 門正式 OOP 課程':'課程資料'}</span>
+            <span className={`scope-label ${scopeBadgeStyle}`}>
+              {scoped.role === 'student'
+                ? '學生 ' + scoped.studentId
+                : courseId
+                  ? '班級分析'
+                  : courses.length > 0
+                    ? courses.length + ' 門正式 OOP 課程'
+                    : '課程資料'}
+            </span>
           </section>
 
-          {courseRequest.error && <div className="notice error">{courseRequest.error}</div>}
+          {courseRequest.error && (
+            <div className={`notice error ${errorNoticeStyle}`}>{courseRequest.error}</div>
+          )}
 
-          {role==='teacher'?<section className="filters">
-            <label><span>分析課程</span><select value={courseId} onChange={e=>changeCourse(e.target.value)}>
-              <option value="">全部 OOP 課程</option>
-              {courses.map(c=><option key={c.unit_id} value={c.unit_id}>{c.course_name??'未命名課程'}</option>)}
-            </select></label>
-            <label><span>分析對象</span><select aria-label="分析對象" disabled={!courseId||studentsRequest.loading||!!studentsRequest.error} value={teacherStudentId} onChange={e=>chooseTeacherStudent(e.target.value)}>
-              <option value="">{!courseId?'全部課程（請先選課程以篩選學生）':studentsRequest.loading?'載入中…':'全班學生'}</option>
-              {(studentsRequest.data??[]).map(s=><option key={s.student_id} value={s.student_id}>學生 {s.student_id}</option>)}
-            </select></label>
-            <div className="profile-handoff teacher-scope-handoff"><span>{classOnlyPage?(page==='grades'?'全班成績清單 · 可點選學生檢視個人':'本分頁呈現班級統計'):studentId?'正在分析：學生 '+studentId+'（教師端）':courseId?'正在分析：全班學生':'正在分析：全部 OOP 課程'}</span>{studentId&&<button className="outline-button" onClick={()=>chooseTeacherStudent('')}>返回全班</button>}{page!=='grades'&&<button className="outline-button" onClick={()=>selectPage('grades')}>查看學生成績</button>}{classOnlyPage&&studentId&&<button className="outline-button" onClick={()=>selectPage('overview')}>個人分析</button>}</div>
-          </section>:<section className="filters personal-scope">
-            <div><small>目前學習課程</small><strong>{selectedCourse?.course_name??'課程 '+courseId}</strong></div>
-            <div><small>目前學生</small><strong>學生 {studentId}</strong></div>
-          </section>}
-          {activeGroup.items.length>1&&<nav className="page-tabs" aria-label={activeGroup.label+'分頁'}>{activeGroup.items.map(item=><button key={item.id} type="button" aria-current={page===item.id?'page':undefined} className={page===item.id?'active':''} onClick={()=>selectPage(item.id)}>{item.label}</button>)}</nav>}
-          {studentsRequest.error && <div className="notice error">{studentsRequest.error}</div>}
-
-          {role==='teacher'&&page==='grades'?<Gradebook key={courseId} courseId={courseId} selectedStudent={teacherStudentId} onInspect={inspectStudent}/>:page==='participation'?<ParticipationPage key={scopeKey} {...scoped}/>:detailIds.includes(page as DetailFeature)?<LearningDetail key={page+':'+scopeKey} feature={page as DetailFeature} scope={scoped}/>:advancedIds.includes(page as AdvancedFeature)?<AdvancedPage key={page+':'+scopeKey} feature={page as AdvancedFeature} {...scoped}/>:behaviorIds.includes(page as BehaviorFeature)?<BehaviorPage key={page+':'+scopeKey} feature={page as BehaviorFeature} {...scoped}/>:page==='difficulty'?<DifficultyPage key={courseId} role={role} courseId={courseId}/>:page === 'courses' ? (
-            <section className="panel">
-              <div className="panel-heading">
-                <div><h2>{role==='teacher'?'課程清單':'我的修課資料'}</h2><p>{role==='teacher'?'依正式 OOP 課程篩選':'目前個人檢視所屬課程'}</p></div>
-                <input type="search" aria-label="搜尋課程" placeholder="搜尋課程名稱"
-                  value={search} onChange={e => setSearch(e.target.value)} />
+          {role === 'teacher' ? (
+            <section className={`filters ${filterBarStyle}`}>
+              <label className={filterFieldStyle}>
+                <span className={filterCaptionStyle}>分析課程</span>
+                <select
+                  className={filterSelectStyle}
+                  value={courseId}
+                  onChange={(e) => changeCourse(e.target.value)}
+                >
+                  <option value="">全部 OOP 課程</option>
+                  {courses.map((c) => (
+                    <option key={c.unit_id} value={c.unit_id}>
+                      {c.course_name ?? '未命名課程'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={filterFieldStyle}>
+                <span className={filterCaptionStyle}>分析對象</span>
+                <select
+                  className={filterSelectStyle}
+                  aria-label="分析對象"
+                  disabled={!courseId || studentsRequest.loading || !!studentsRequest.error}
+                  value={teacherStudentId}
+                  onChange={(e) => chooseTeacherStudent(e.target.value)}
+                >
+                  <option value="">
+                    {!courseId
+                      ? '全部課程（請先選課程以篩選學生）'
+                      : studentsRequest.loading
+                        ? '載入中…'
+                        : '全班學生'}
+                  </option>
+                  {(studentsRequest.data ?? []).map((s) => (
+                    <option key={s.student_id} value={s.student_id}>
+                      學生 {s.student_id}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div
+                className={
+                  'profile-handoff teacher-scope-handoff flex flex-[1_1_100%] gap-2.5 flex-wrap items-center ' +
+                  'justify-between max-w-none phone:items-start desktop:flex-[1_1_220px] desktop:justify-end ' +
+                  'desktop:gap-[5px]'
+                }
+              >
+                <span className="text-[12px] text-[#81738f] flex-1 min-w-[100px] text-left teacher:text-[#c2b4d7] desktop:text-[11px] desktop:leading-[1.4]">
+                  {classOnlyPage
+                    ? page === 'grades'
+                      ? '全班成績清單 · 可點選學生檢視個人'
+                      : '本分頁呈現班級統計'
+                    : studentId
+                      ? '正在分析：學生 ' + studentId + '（教師端）'
+                      : courseId
+                        ? '正在分析：全班學生'
+                        : '正在分析：全部 OOP 課程'}
+                </span>
+                {studentId && (
+                  <button
+                    className={`outline-button ${profileButtonStyle}`}
+                    onClick={() => chooseTeacherStudent('')}
+                  >
+                    返回全班
+                  </button>
+                )}
+                {page !== 'grades' && (
+                  <button
+                    className={`outline-button ${profileButtonStyle}`}
+                    onClick={() => selectPage('grades')}
+                  >
+                    查看學生成績
+                  </button>
+                )}
+                {classOnlyPage && studentId && (
+                  <button
+                    className={`outline-button ${profileButtonStyle}`}
+                    onClick={() => selectPage('overview')}
+                  >
+                    個人分析
+                  </button>
+                )}
               </div>
-              <div className="table-scroll">
-                <table>
-                  <thead><tr><th>課程 ID</th><th>課程名稱</th><th>{role==='teacher'?'修課學生 ID 數':'學生 ID'}</th><th>操作</th></tr></thead>
-                  <tbody>{filteredCourses.map(c => <tr key={c.unit_id}>
-                    <td>{c.unit_id}</td><td>{c.course_name}</td><td>{role==='teacher'?fmt(c.student_count):studentId}</td>
-                    <td><button className="text-button" onClick={() => {
-                      changeCourse(String(c.unit_id)); selectPage('overview')
-                    }}>查看</button></td>
-                  </tr>)}</tbody>
-                </table>
-              </div>
-              {!courseRequest.loading && !filteredCourses.length && <p className="empty">沒有符合的課程。</p>}
             </section>
           ) : (
-            <>
-              {(scoped.role==='teacher'?teacherRequest.error:studentRequest.error)&&<div className="notice error">{scoped.role==='teacher'?teacherRequest.error:studentRequest.error}</div>}
-              <Dashboard key={scopeKey} {...scoped} overview={summary} personal={personal} courses={courses} onNavigate={selectPage}/>
-            </>
+            <section className={`filters personal-scope ${filterBarStyle}`}>
+              <div className={profileFieldStyle}>
+                <small className={profileCaptionStyle}>目前學習課程</small>
+                <strong className={profileValueStyle}>
+                  {selectedCourse?.course_name ?? '課程 ' + courseId}
+                </strong>
+              </div>
+              <div className={profileFieldStyle}>
+                <small className={profileCaptionStyle}>目前學生</small>
+                <strong className={profileValueStyle}>學生 {studentId}</strong>
+              </div>
+            </section>
           )}
+          {activeGroup.items.length > 1 && (
+            <nav
+              ref={tabs}
+              className={
+                'page-tabs flex items-center gap-1 overflow-x-auto whitespace-nowrap bg-white ' +
+                '[border:1px_solid_#e8e2f0] rounded-[10px] p-[5px] mt-0 mb-3 mx-0 ' +
+                '[scrollbar-width:thin] teacher:bg-night-panel teacher:border-night-border ' +
+                'tablet:flex tablet:mb-2.5 tablet:max-w-full'
+              }
+              aria-label={activeGroup.label + '分頁'}
+            >
+              {activeGroup.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={page === item.id ? 'page' : undefined}
+                  className={
+                    'shrink-0 min-h-9 [border:0] rounded-[6px] bg-transparent text-[#70647e] font-[650] text-[13px] py-[7px] ' +
+                    'px-3.5 hover:bg-[#f4effa] [&.active]:bg-[#ece4f7] [&.active]:text-[#684995] ' +
+                    '[&.active]:[box-shadow:inset_0_-2px_#9674c1] teacher:text-[#c8bdd8] teacher:hover:bg-[#352a48] ' +
+                    'teacher:[&.active]:bg-[#47335e] teacher:[&.active]:text-[#f0e5ff] ' +
+                    'teacher:[&.active]:[box-shadow:inset_0_-2px_#b99add] ' +
+                    'tablet:min-h-10.5 tablet:py-2 tablet:px-3' +
+                    ' ' +
+                    (page === item.id ? 'active' : '')
+                  }
+                  onClick={() => selectPage(item.id)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          )}
+          {studentsRequest.error && (
+            <div className={`notice error ${errorNoticeStyle}`}>{studentsRequest.error}</div>
+          )}
+
+          <Routes key={role + scopeKey + page}>
+            <Route
+              path="/overview"
+              element={
+                scoped.role === 'student' ? (
+                  <StudentDashboard onNavigate={selectPage} />
+                ) : (
+                  <TeacherDashboard onNavigate={selectPage} />
+                )
+              }
+            />
+            <Route path="/courses" element={<Courses {...{ search, setSearch, selectPage }} />} />
+            {role === 'teacher' && (
+              <Route
+                path="/grades"
+                element={
+                  <Gradebook
+                    key={courseId}
+                    courseId={courseId}
+                    selectedStudent={teacherStudentId}
+                    onInspect={inspectStudent}
+                  />
+                }
+              />
+            )}
+            <Route path="/participation" element={<ParticipationPage key={scopeKey} {...scoped} />} />
+            <Route
+              path="/difficulty"
+              element={<DifficultyPage key={courseId} role={role} courseId={courseId} />}
+            />
+            {detailIds.map((feature) => (
+              <Route
+                key={feature}
+                path={'/' + feature}
+                element={<LearningDetail key={feature + ':' + scopeKey} feature={feature} scope={scoped} />}
+              />
+            ))}
+            {advancedIds.map((feature) => (
+              <Route
+                key={feature}
+                path={'/' + feature}
+                element={<AdvancedPage key={feature + ':' + scopeKey} feature={feature} {...scoped} />}
+              />
+            ))}
+            {behaviorIds.map((feature) => (
+              <Route
+                key={feature}
+                path={'/' + feature}
+                element={<BehaviorPage key={feature + ':' + scopeKey} feature={feature} {...scoped} />}
+              />
+            ))}
+          </Routes>
         </div>
       </main>
-      {assistantOpen && <button type="button" className="mobile-backdrop assistant-backdrop" aria-label="關閉 AI 助理" onClick={()=>setAssistantOpen(false)}/>}
-      {assistantOpen&&<Assistant scope={scoped} viewerRole={role} page={page} title={activeGroup.label+' · '+activeItem.label} onClose={()=>setAssistantOpen(false)}/>}
+      {assistantOpen && (
+        <button
+          type="button"
+          className={
+            'mobile-backdrop assistant-backdrop hidden tablet:block tablet:fixed tablet:inset-0 tablet:z-65 ' +
+            'tablet:[border:0] tablet:rounded-[0] tablet:[background:rgba(34,25,49,0.34)] tablet:p-0 tablet:w-full ' +
+            'tablet:h-full tablet:cursor-pointer teacher:[background:rgba(8,5,14,0.61)]'
+          }
+          aria-label="關閉 AI 助理"
+          onClick={() => setAssistantOpen(false)}
+        />
+      )}
+      {assistantOpen && (
+        <Assistant
+          key={role + ':' + scopeKey}
+          width={width}
+          setWidth={setWidth}
+          scope={scoped}
+          viewerRole={role}
+          page={page}
+          title={activeGroup.label + ' · ' + activeItem.label}
+          onClose={() => setAssistantOpen(false)}
+        />
+      )}
     </div>
   )
 }
-
-export default App

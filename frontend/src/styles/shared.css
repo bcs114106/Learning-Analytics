@@ -1,0 +1,393 @@
+/* Shared descendant selectors, chart states, mobile overlays and print rules. */
+.role-control button:not(.active):hover {
+  background: #e9e2f3;
+}
+.metric.lavender {
+  background: linear-gradient(122deg, #fff 22%, #f0ebfa 100%);
+}
+.metric.rose {
+  background: linear-gradient(122deg, #fff 22%, #faedf1 100%);
+}
+.metric.sand {
+  background: linear-gradient(122deg, #fff 22%, #fff4de 100%);
+}
+.rose .metric-mark {
+  background: #e5a8b9;
+}
+.sand .metric-mark {
+  background: #e3c287;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.bounded-table {
+  @apply max-h-[460px] overflow-auto;
+}
+.bounded-table th {
+  @apply sticky top-0;
+  z-index: 1;
+}
+.heat-scroll {
+  overflow-x: auto;
+}
+.transition-table th,
+.transition-table td {
+  @apply text-center tabular-nums min-w-[88px];
+}
+.transition-table tbody th {
+  text-align: left;
+}
+@media print {
+  .sidebar,
+  .topbar,
+  .filters,
+  .page-heading,
+  .assistant-panel,
+  .report-actions {
+    display: none !important;
+  }
+  .shell,
+  .workspace,
+  .content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    background: white !important;
+  }
+  .panel {
+    box-shadow: none !important;
+    break-inside: avoid;
+    overflow: visible !important;
+  }
+  .table-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .report-print {
+    @apply block;
+  }
+  .rec-card {
+    break-inside: avoid;
+  }
+}
+.report-chart .k-row {
+  grid-template-columns: minmax(110px, 1fr) minmax(60px, 2fr) 65px;
+}
+.report-chart .k-row span {
+  @apply overflow-hidden text-ellipsis whitespace-nowrap;
+}
+.content > * {
+  min-width: 0;
+}
+.table-scroll,
+.heat-scroll {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+@media screen and (max-width: 900px) {
+  .panel-heading > select {
+    @apply w-full min-h-[44px];
+  }
+  .table-scroll,
+  .heat-scroll {
+    @apply w-full max-w-full overflow-x-auto;
+    overscroll-behavior-x: contain;
+  }
+  .table-scroll::before,
+  .heat-scroll::before {
+    content: '可左右滑動查看完整資料';
+    @apply block sticky left-0;
+    width: max-content;
+    @apply max-w-full text-[11px];
+    line-height: 1.5;
+    color: #7d718f;
+    margin: 0 0 8px;
+  }
+  .table-scroll table {
+    min-width: 490px;
+  }
+  .table-scroll th,
+  .table-scroll td {
+    padding: 10px 11px;
+    @apply whitespace-nowrap text-[12px];
+  }
+  .table-scroll td {
+    max-width: 400px;
+  }
+  .bounded-table {
+    max-height: 520px;
+    max-height: min(64dvh, 520px);
+    overflow: auto;
+  }
+  .report-chart .k-row {
+    grid-template-columns: minmax(65px, 1fr) minmax(35px, 1.3fr) minmax(42px, 52px);
+  }
+
+  .assistant-input .suggestions button {
+    flex: 0 0 auto;
+    @apply max-w-[230px] whitespace-normal;
+    line-height: 1.4;
+    min-height: 38px;
+  }
+  .assistant-input .suggestions span {
+    float: none;
+    margin-left: 3px;
+  }
+}
+@media screen and (max-height: 420px) and (max-width: 900px) {
+  .assistant-input .suggestions {
+    @apply hidden;
+  }
+  .assistant-input > small {
+    @apply hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .bar-track > div {
+    transition: none;
+  }
+}
+@media print {
+  .mobile-backdrop,
+  .mobile-menu-toggle,
+  .mobile-drawer-heading {
+    display: none !important;
+  }
+  .table-scroll::before,
+  .heat-scroll::before {
+    display: none !important;
+  }
+}
+@media screen and (max-width: 900px) {
+  .assistant-keyboard-compact .assistant-context,
+  .assistant-keyboard-compact .assistant-input .suggestions,
+  .assistant-keyboard-compact .assistant-input > small {
+    @apply hidden;
+  }
+  .assistant-keyboard-compact .assistant-top {
+    padding-bottom: 4px;
+  }
+  .assistant-keyboard-compact .assistant-input {
+    padding-top: 5px;
+  }
+  .table-scroll td {
+    @apply whitespace-normal wrap-anywhere min-w-[55px];
+  }
+}
+@media screen {
+  .theme-dark .nav-item.selected .nav-symbol {
+    color: #d3bdff;
+  }
+  .theme-dark .role-control button:not(.active):hover {
+    background: #3b2f50;
+    color: #f6f1ff;
+  }
+  .theme-dark .metric.lavender {
+    background: linear-gradient(126deg, #292239 13%, #38294e 100%);
+    border-color: #57436d;
+  }
+  .theme-dark .metric.rose {
+    background: linear-gradient(126deg, #292238 13%, #3c2a40 100%);
+    border-color: #5a405d;
+  }
+  .theme-dark .metric.sand {
+    background: linear-gradient(126deg, #292238 13%, #3b3036 100%);
+    border-color: #584950;
+  }
+  .theme-dark .metric.lavender strong {
+    color: #dfd0ff;
+  }
+  .theme-dark .metric.rose strong {
+    color: #f2c4d7;
+  }
+  .theme-dark .metric.sand strong {
+    color: #f1d6a5;
+  }
+  .theme-dark .rose .metric-mark {
+    background: #d7a0bf;
+  }
+  .theme-dark .sand .metric-mark {
+    background: #d8b67f;
+  }
+  .theme-dark .table-scroll::before,
+  .theme-dark .heat-scroll::before {
+    color: #b9a8d2;
+  }
+  .theme-dark .transition-table td {
+    color: #f1eaf9;
+  }
+}
+.dashboard-ring-card.lavender {
+  --ring-color: #9875c5;
+}
+.dashboard-ring-card.rose {
+  --ring-color: #d595b1;
+}
+.dashboard-ring-card.sand {
+  --ring-color: #d1ac6f;
+}
+.dashboard-panel .panel-heading {
+  margin-bottom: 18px;
+}
+.dash-chapter .bar-track {
+  height: 9px;
+}
+.dash-compare-row .bar-track {
+  @apply flex-1 min-w-0 h-[7px];
+}
+@media screen and (max-width: 600px) {
+  .dashboard-panel .panel-heading {
+    margin-bottom: 12px;
+  }
+}
+.dash-recent td:first-child {
+  @apply whitespace-nowrap tabular-nums;
+}
+.dash-recent td:nth-child(2) {
+  @apply max-w-[240px] overflow-hidden text-ellipsis whitespace-nowrap;
+}
+.replay-table {
+  @apply max-h-[390px] overflow-auto;
+}
+.replay-table thead {
+  @apply sticky top-0;
+}
+.replay-selected {
+  background: #eee8f8;
+}
+@media screen {
+  .theme-dark .replay-selected {
+    background: #362a49;
+  }
+}
+@media screen and (min-width: 901px) {
+  .profile-handoff .outline-button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .dashboard-panel .panel-heading {
+    @apply mb-[9px] gap-[8px] items-start;
+  }
+  .bounded-table {
+    max-height: 330px;
+  }
+  .dash-chapter .bar-track {
+    height: 6px;
+  }
+  .dash-compare-row .bar-track {
+    height: 4px;
+  }
+}
+@media screen and (min-width: 901px) and (max-width: 1200px) {
+  .dashboard-secondary > .panel:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media screen and (max-width: 900px) {
+  .dash-recent td:nth-child(2) {
+    max-width: 200px;
+  }
+}
+@media print {
+  .page-tabs,
+  .dash-link {
+    display: none !important;
+  }
+}
+.compact-rec-card .rec-header {
+  @apply items-start gap-[8px];
+}
+.compact-rec-card .rec-header > div {
+  @apply min-w-0 items-start justify-start;
+}
+.compact-rec-card .rec-header b {
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.compact-rec-card .rec-index {
+  flex-shrink: 0;
+}
+.compact-rec-card .scope-label {
+  @apply text-[10px] shrink-0;
+}
+.compact-rec-card .rec-chapter {
+  @apply m-0 text-[12px];
+  line-height: 1.5;
+}
+.compact-rec-card .rec-reason {
+  font-size: 12px;
+  line-height: 1.6;
+  @apply m-0 flex-1;
+}
+.problem-dialog::backdrop {
+  background: #20162e96;
+  backdrop-filter: blur(3px);
+}
+.problem-numbered {
+  padding-left: 12px;
+  border-left: 2px solid #e7dff1;
+  margin-left: 7px !important;
+}
+.grade-rule > div:first-child {
+  flex: 1 1 260px;
+}
+.grade-weight input[type='range'] {
+  @apply col-span-full w-full p-0 min-h-[20px];
+  accent-color: #a486c9;
+}
+.grade-controls .analysis-note {
+  margin: 10px 0 0;
+}
+.grade-table {
+  @apply max-h-[520px] overflow-auto;
+}
+.grade-table table {
+  min-width: 1020px;
+}
+.grade-table th {
+  @apply sticky top-0;
+  z-index: 1;
+}
+.grade-table td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.grade-rate .tiny-track {
+  width: 44px;
+  flex: 0 0 44px;
+}
+.grade-flags > .grade-neutral {
+  background: #edf2ee;
+  color: #597963;
+}
+.grade-selected {
+  background: #eee5f9;
+}
+.grade-table .text-button {
+  white-space: nowrap;
+}
+@media screen {
+  .theme-dark .problem-numbered {
+    border-color: #6c5588;
+  }
+  .theme-dark .grade-flags > .grade-neutral {
+    background: #2c3a33;
+    color: #bde0c4;
+  }
+  .theme-dark .grade-selected {
+    background: #403055;
+  }
+}
+@media print {
+  .problem-dialog,
+  .rec-open,
+  .grade-controls,
+  .grade-toolbar {
+    display: none !important;
+  }
+}
