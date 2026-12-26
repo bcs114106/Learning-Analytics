@@ -5,6 +5,7 @@ import { BehaviorPage, type BehaviorFeature } from './BehaviorPages'
 
 import { AdvancedPage, advancedMenus, type AdvancedFeature } from './AdvancedPages'
 import { Assistant } from './Assistant'
+import { Dashboard } from './Dashboard'
 
 type Role = 'student' | 'teacher'
 type Page = 'overview' | 'courses' | 'participation' | 'difficulty' | BehaviorFeature | AdvancedFeature
@@ -63,23 +64,15 @@ function useRemote<T>(url: string | null) {
 const fmt = (value: number | null | undefined) =>
   value == null ? '—' : value.toLocaleString('zh-TW')
 
-function Metric({ label, value, tone, detail }: {
-  label: string; value: number | null | undefined; tone: string; detail: string
-}) {
-  return (
-    <article className={'metric ' + tone}>
-      <div className="metric-label">{label}<span className="metric-mark" /></div>
-      <strong>{fmt(value)}</strong>
-      <small>{detail}</small>
-    </article>
-  )
-}
-
 function App() {
   const [role, setRole] = useState<Role>('teacher')
   const [page, setPage] = useState<Page>('overview')
-  const [courseId, setCourseId] = useState('')
-  const [studentId, setStudentId] = useState('')
+  const [teacherCourseId, setTeacherCourseId] = useState('')
+  // Verified in the supplied dataset: student 2090 has a course 64 enrollment.
+  // Teacher selects the profile; student mode only shows that profile.
+  const [profile, setProfile] = useState({courseId:'64',studentId:'2090'})
+  const courseId = role==='teacher'?teacherCourseId:profile.courseId
+  const studentId = role==='student'?profile.studentId:''
   const [search, setSearch] = useState('')
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -138,11 +131,12 @@ function App() {
   const courseRequest = useRemote<Course[]>('/api/courses?oop_only=true')
   const courses = courseRequest.data ?? []
   const selectedCourse = courses.find(c => String(c.unit_id) === courseId)
+  const profileCourse = courses.find(c=>String(c.unit_id)===profile.courseId)
   const teacherRequest = useRemote<Overview>(
     role === 'teacher' && page === 'overview' ? '/api/dashboard' + (courseId ? '?unit_id=' + courseId : '') : null
   )
   const studentsRequest = useRemote<Student[]>(
-    role === 'student' && courseId ? '/api/courses/' + courseId + '/students' : null
+    role === 'teacher' && courseId ? '/api/courses/' + courseId + '/students' : null
   )
   const studentRequest = useRemote<StudentOverview>(
     role === 'student' && page === 'overview' && courseId && studentId
@@ -153,26 +147,17 @@ function App() {
   const summary = teacherRequest.data
   const personal = studentRequest.data
   const filteredCourses = courses.filter(c =>
-    (c.course_name ?? '').toLowerCase().includes(search.trim().toLowerCase())
+    (role==='teacher'||String(c.unit_id)===profile.courseId) && (c.course_name ?? '').toLowerCase().includes(search.trim().toLowerCase())
   )
-  const ranked = [...courses].sort((a, b) => b.student_count - a.student_count)
-  const visibleRank = selectedCourse ? [selectedCourse] : ranked.slice(0, 7)
-  const max = Math.max(1, ...visibleRank.map(c => c.student_count))
-  const attempted = personal && personal.total_problems
-    ? Math.min(100, personal.attempted_problems / personal.total_problems * 100) : null
-
   function switchRole(next: Role) {
     if (next === role) return
     setRole(next)
     selectPage('overview')
-    setCourseId('')
-    setStudentId('')
     setSearch('')
   }
 
   function changeCourse(id: string) {
-    setCourseId(id)
-    setStudentId('')
+    if(role==='teacher')setTeacherCourseId(id)
   }
 
   return (
@@ -189,12 +174,12 @@ function App() {
           <button className={'nav-item ' + (page === 'overview' ? 'selected' : '')}
             aria-current={page==='overview'?'page':undefined} onClick={() => selectPage('overview')}>
             <span className="nav-symbol" aria-hidden="true">▦</span>
-            {role === 'teacher' ? '教師學習總覽' : '個人學習總覽'}
+            {role === 'teacher' ? '教師儀表板' : '個人儀表板'}
           </button>
           <button className={'nav-item ' + (page === 'courses' ? 'selected' : '')}
             onClick={() => selectPage('courses')}>
             <span className="nav-symbol" aria-hidden="true">≡</span>
-            {role === 'teacher' ? '課程資料' : '課程選擇'}
+            {role === 'teacher' ? '課程資料' : '我的課程'}
           </button>
           <div className="nav-section analysis-nav-label">學習分析</div>
           <button className={'nav-item ' + (page === 'participation' ? 'selected' : '')}
@@ -240,51 +225,44 @@ function App() {
           <section className="page-heading">
             <div>
               <p className="eyebrow">物件導向程式設計</p>
-              <h1>{activeAdvanced ? (activeAdvanced.id==='recommendation'&&role==='teacher'?'題目教學建議':activeAdvanced.label) : activeBehavior ? activeBehavior.label : page === 'participation' ? (role === 'teacher' ? '課程參與與完成情況' : '個人學習進度') : page === 'difficulty' ? '題目與章節難度' : page === 'courses' ? '課程資料' : role === 'teacher' ? '教師學習總覽' : '個人學習總覽'}</h1>
+              <h1>{activeAdvanced ? (activeAdvanced.id==='recommendation'&&role==='teacher'?'題目教學建議':activeAdvanced.label) : activeBehavior ? activeBehavior.label : page === 'participation' ? (role === 'teacher' ? '課程參與與完成情況' : '個人學習進度') : page === 'difficulty' ? '題目與章節難度' : page === 'courses' ? (role==='teacher'?'課程資料':'我的課程') : role === 'teacher' ? '教師學習儀表板' : '個人學習儀表板'}</h1>
               <p className="subtitle">
-                {activeAdvanced ? activeAdvanced.hint : activeBehavior ? activeBehavior.hint : page === 'participation' ? '檢視修課參與、題目完成及章節進度。' : page === 'difficulty' ? '比較首次通過率、期間通過率及平均提交次數。' : role === 'teacher' ? '掌握課程參與情況與整體學習活動。' : '選擇課程與學生 ID，查閱個人學習紀錄。'}
+                {activeAdvanced ? activeAdvanced.hint : activeBehavior ? activeBehavior.hint : page === 'participation' ? '檢視修課參與、題目完成及章節進度。' : page === 'difficulty' ? '比較首次通過率、期間通過率及平均提交次數。' : role === 'teacher' ? '掌握課程參與情況與整體學習活動。' : '查閱個人學習紀錄、完成進度與班級整體統計。'}
               </p>
             </div>
-            <span className="scope-label">{courses.length > 0 ? courses.length + ' 門正式 OOP 課程' : '課程資料'}</span>
+            <span className="scope-label">{role==='student'?'學生 '+studentId:courses.length>0?courses.length+' 門正式 OOP 課程':'課程資料'}</span>
           </section>
 
           {courseRequest.error && <div className="notice error">{courseRequest.error}</div>}
 
-          <section className="filters">
-            <label>
-              <span>課程</span>
-              <select value={courseId} onChange={e => changeCourse(e.target.value)}>
-                <option value="">{role === 'teacher' ? '全部 OOP 課程' : '請選擇課程'}</option>
-                {courses.map(c => <option key={c.unit_id} value={c.unit_id}>
-                  {c.course_name ?? '未命名課程'}
-                </option>)}
-              </select>
-            </label>
-            {role === 'student' && <label>
-              <span>學生 ID</span>
-              <select value={studentId} disabled={!courseId || studentsRequest.loading}
-                onChange={e => setStudentId(e.target.value)}>
-                <option value="">{studentsRequest.loading ? '載入中…' : '請選擇學生'}</option>
-                {(studentsRequest.data ?? []).map(s =>
-                  <option key={s.student_id} value={s.student_id}>學生 {s.student_id}</option>
-                )}
-              </select>
-            </label>}
-          </section>
+          {role==='teacher'?<section className="filters">
+            <label><span>分析課程</span><select value={courseId} onChange={e=>changeCourse(e.target.value)}>
+              <option value="">全部 OOP 課程</option>
+              {courses.map(c=><option key={c.unit_id} value={c.unit_id}>{c.course_name??'未命名課程'}</option>)}
+            </select></label>
+            <label><span>設定個人檢視對象（教師端）</span><select disabled={!courseId||studentsRequest.loading} value={profile.courseId===courseId?profile.studentId:''} onChange={e=>{if(e.target.value)setProfile({courseId,studentId:e.target.value})}}>
+              <option value="">{!courseId?'請先選擇課程':studentsRequest.loading?'載入中…':'選擇學生'}</option>
+              {(studentsRequest.data??[]).map(s=><option key={s.student_id} value={s.student_id}>學生 {s.student_id}</option>)}
+            </select></label>
+            <div className="profile-handoff"><span>目前個人檢視：學生 {profile.studentId} · {profileCourse?.course_name??'課程 '+profile.courseId}</span><button className="outline-button" onClick={()=>switchRole('student')}>查看個人儀表板</button></div>
+          </section>:<section className="filters personal-scope">
+            <div><small>目前學習課程</small><strong>{selectedCourse?.course_name??'課程 '+courseId}</strong></div>
+            <div><small>目前學生</small><strong>學生 {studentId}</strong></div>
+          </section>}
           {studentsRequest.error && <div className="notice error">{studentsRequest.error}</div>}
 
           {activeAdvanced ? <AdvancedPage key={activeAdvanced.id} feature={activeAdvanced.id} role={role} courseId={courseId} studentId={studentId}/> : activeBehavior ? <BehaviorPage key={activeBehavior.id} feature={activeBehavior.id} role={role} courseId={courseId} studentId={studentId}/> : page === 'participation' ? <ParticipationPage role={role} courseId={courseId} studentId={studentId}/> : page === 'difficulty' ? <DifficultyPage role={role} courseId={courseId}/> : page === 'courses' ? (
             <section className="panel">
               <div className="panel-heading">
-                <div><h2>課程清單</h2><p>依正式 OOP 課程篩選</p></div>
+                <div><h2>{role==='teacher'?'課程清單':'我的修課資料'}</h2><p>{role==='teacher'?'依正式 OOP 課程篩選':'目前個人檢視所屬課程'}</p></div>
                 <input type="search" aria-label="搜尋課程" placeholder="搜尋課程名稱"
                   value={search} onChange={e => setSearch(e.target.value)} />
               </div>
               <div className="table-scroll">
                 <table>
-                  <thead><tr><th>課程 ID</th><th>課程名稱</th><th>修課學生 ID 數</th><th>操作</th></tr></thead>
+                  <thead><tr><th>課程 ID</th><th>課程名稱</th><th>{role==='teacher'?'修課學生 ID 數':'學生 ID'}</th><th>操作</th></tr></thead>
                   <tbody>{filteredCourses.map(c => <tr key={c.unit_id}>
-                    <td>{c.unit_id}</td><td>{c.course_name}</td><td>{fmt(c.student_count)}</td>
+                    <td>{c.unit_id}</td><td>{c.course_name}</td><td>{role==='teacher'?fmt(c.student_count):studentId}</td>
                     <td><button className="text-button" onClick={() => {
                       changeCourse(String(c.unit_id)); selectPage('overview')
                     }}>查看</button></td>
@@ -293,57 +271,10 @@ function App() {
               </div>
               {!courseRequest.loading && !filteredCourses.length && <p className="empty">沒有符合的課程。</p>}
             </section>
-          ) : role === 'teacher' ? (
-            <>
-              {teacherRequest.error && <div className="notice error">{teacherRequest.error}</div>}
-              <div className="section-heading"><h2>學習活動統計</h2><span>{selectedCourse?.course_name ?? '全部正式 OOP 課程'}</span></div>
-              <section className="metrics" aria-label="課程統計">
-                <Metric label="課程數" value={summary?.total_courses} tone="lavender" detail="本次分析涵蓋課程"/>
-                <Metric label="學生 ID 數" value={summary?.total_students} tone="rose" detail="不重複修課學生 ID"/>
-                <Metric label="修課紀錄" value={summary?.total_enrollments} tone="sand" detail="學生與課程關聯"/>
-                <Metric label="題目數" value={summary?.total_problems} tone="sand" detail="課程題目資料"/>
-                <Metric label="提交紀錄" value={summary?.total_submissions} tone="lavender" detail="可對應課程的提交紀錄"/>
-                <Metric label="操作紀錄" value={summary?.total_actions} tone="rose" detail="可對應課程的學習操作"/>
-              </section>
-              <section className="panel">
-                <div className="panel-heading">
-                  <div><h2>課程參與情況</h2><p>各課程不重複修課學生 ID 數</p></div>
-                  <button className="outline-button" onClick={() => selectPage('courses')}>全部課程</button>
-                </div>
-                <div className="bars">
-                  {visibleRank.map(c => <div className="bar-row" key={c.unit_id}>
-                    <span>{c.course_name}</span>
-                    <div className="bar-track"><div style={{ width: (100 * c.student_count / max) + '%' }} /></div>
-                    <strong>{fmt(c.student_count)}</strong>
-                  </div>)}
-                </div>
-              </section>
-            </>
           ) : (
             <>
-              {studentRequest.error && <div className="notice error">{studentRequest.error}</div>}
-              {studentId && courseId ? (
-                <>
-                  <div className="section-heading"><h2>個人學習紀錄</h2><span>學生 {studentId} · {selectedCourse?.course_name}</span></div>
-                  <section className="metrics student-metrics">
-                    <Metric label="提交紀錄" value={personal?.submissions} tone="lavender" detail="納入分析題目提交資料列"/>
-                    <Metric label="曾作答題目" value={personal?.attempted_problems} tone="rose" detail="不重複題目數"/>
-                    <Metric label="課程題目" value={personal?.total_problems} tone="sand" detail="納入進度分析的有效題目"/>
-                    <Metric label="操作紀錄" value={personal?.actions} tone="lavender" detail="可對應課程的學習操作"/>
-                  </section>
-                  <section className="panel progress-panel">
-                    <div className="panel-heading"><div><h2>題目作答覆蓋率</h2><p>曾提交的納入題目數 ÷ 納入分析題目數</p></div><strong>{attempted == null ? '—' : attempted.toFixed(1) + '%'}</strong></div>
-                    <div className="progress-track"><div style={{ width: (attempted ?? 0) + '%' }}/></div>
-                    <p>{fmt(personal?.attempted_problems)} / {fmt(personal?.total_problems)} 題</p>
-                  </section>
-                </>
-              ) : (
-                <section className="panel choose-panel">
-                  <div className="choose-icon" aria-hidden="true">≡</div>
-                  <h2>{courseId ? '請選擇學生 ID' : '請選擇分析課程'}</h2>
-                  <p>{courseId ? (selectedCourse?.course_name ?? '') + ' · ' + fmt(selectedCourse?.student_count) + ' 位修課學生 ID' : '選擇上方課程後，即可查閱個人學習紀錄。'}</p>
-                </section>
-              )}
+              {(role==='teacher'?teacherRequest.error:studentRequest.error)&&<div className="notice error">{role==='teacher'?teacherRequest.error:studentRequest.error}</div>}
+              <Dashboard role={role} courseId={courseId} studentId={studentId} overview={summary} personal={personal} courses={courses} onCourses={()=>selectPage('courses')}/>
             </>
           )}
         </div>
