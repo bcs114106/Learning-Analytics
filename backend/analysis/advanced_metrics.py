@@ -2,7 +2,8 @@
 from collections import defaultdict
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from backend.cache_metrics import OOP_UNIT_IDS, outcome, pct
+from backend.core.config import OOP_UNIT_IDS, CACHE_VERSION
+from backend.analysis.cache_metrics import outcome, pct
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
@@ -109,4 +110,4 @@ def build_advanced(enrollments,required,submissions,analysis,behavior,contents):
             for r in rs:
                 s=r["student_id"]; group=groups[u,s]
                 data[f"student:{u}:{s}"]["clustering"]={**{k:v for k,v in scope_cluster.items() if k!="assignments"},"assignments":[{"unit_id":u,"student_id":s,"group":group}],"personal_group":group}
-    return {"version":1,"generated_at":datetime.now(timezone.utc).isoformat(),"scopes":data}
+    return {"version":CACHE_VERSION,"generated_at":datetime.now(timezone.utc).isoformat(),"scopes":data}
