@@ -164,7 +164,8 @@ function Workspace({ page }: { page: Page }) {
     return () => observer.disconnect()
   }, [page, role])
   const [collapsed, setCollapsed] = useStored('collapsed', false, true)
-  const [themes, setThemes] = useStored('themes', { teacher: true, student: false }, true)
+  // Keep manual overrides for this tab, including reloads.
+  const [themes, setThemes] = useStored('themes', { teacher: true, student: false })
   const dark = themes[role]
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
