@@ -1,5 +1,6 @@
 import {
   metricCardStyle,
+  metricTone,
   metricLabelStyle,
   metricValueStyle,
   metricDetailStyle,
@@ -16,10 +17,10 @@ export function Metric({
   tone?: string
 }) {
   return (
-    <article className={`metric ${tone} ${metricCardStyle}`}>
-      <div className={`metric-label ${metricLabelStyle}`}>
+    <article className={metricCardStyle(tone)}>
+      <div className={metricLabelStyle}>
         {label}
-        <span className="metric-mark h-2.5 w-2.5 rounded-[3px] bg-[#bca9dc] shrink-0 phone:w-2 phone:h-2 teacher:bg-[#b59bdc]" />
+        <span className={'size-2.5 rounded-[3px] shrink-0 phone:size-2 ' + metricTone(tone).mark} />
       </div>
       <strong className={metricValueStyle}>{value}</strong>
       <small className={metricDetailStyle}>{detail}</small>

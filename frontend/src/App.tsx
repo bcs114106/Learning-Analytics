@@ -1,5 +1,10 @@
 import { readStored, useStored, writeStored } from '@/context/useStored'
-import { scopeBadgeStyle, outlineButtonStyle, noticeStyle } from '@/components/common/styles'
+import {
+  drawerBackdropStyle,
+  scopeBadgeStyle,
+  outlineButtonStyle,
+  errorMessageStyle,
+} from '@/components/common/styles'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ParticipationPage, DifficultyPage } from '@/pages/shared/AnalysisPages'
 import { BehaviorPage } from '@/pages/shared/BehaviorPages'
@@ -19,28 +24,32 @@ import { StudentDashboard } from '@/pages/student/StudentDashboard'
 import { TeacherDashboard } from '@/pages/teacher/TeacherDashboard'
 import type { Role } from '@/types/user'
 
-const errorNoticeStyle = noticeStyle + ' tablet:max-w-full'
+const errorNoticeStyle = errorMessageStyle + ' tablet:max-w-full'
+const printLayout =
+  'print:block! print:m-0! print:p-0! print:w-full! print:max-w-none! print:min-h-0! print:bg-white!'
 const filterBarStyle =
-  'flex [align-items:end] gap-4.5 flex-wrap bg-white ' +
-  '[border:1px_solid_#ebe8f1] rounded-[14px] py-4.5 px-[21px] mb-6.5 ' +
-  '[box-shadow:0_2px_8px_#3d305006] min-w-0 compact:p-[15px] ' +
+  'print:hidden! workspace-sm:[&_label]:min-w-0 workspace-sm:[&_label]:basis-[180px] workspace-sm:[&_select]:max-w-full ' +
+  'flex items-end gap-4.5 flex-wrap bg-white ' +
+  'border border-[#ebe8f1] rounded-[14px] py-4.5 px-[21px] mb-6.5 ' +
+  'shadow-[0_2px_8px_#3d305006] min-w-0 compact:p-[15px] ' +
   'tablet:max-w-full tablet:gap-3 tablet:p-4 tablet:mb-5 ' +
   'phone:p-3.5 phone:rounded-[13px] teacher:bg-night-panel teacher:border-night-border ' +
-  'teacher:[box-shadow:0_3px_12px_#100b2114] desktop:py-[9px] desktop:px-3 desktop:mb-2.5 desktop:gap-3 ' +
+  'teacher:shadow-[0_3px_12px_#100b2114] desktop:py-[9px] desktop:px-3 desktop:mb-2.5 desktop:gap-3 ' +
   'desktop:rounded-[10px] desktop:items-center'
 const filterFieldStyle =
   'flex flex-1 min-w-[200px] max-w-[410px] flex-col gap-2 ' +
-  'compact:flex-[1_1_100%] compact:min-w-0 tablet:w-full tablet:max-w-none ' +
-  'tablet:flex-[1_1_min(240px,100%)] tablet:min-w-0 ' +
-  'phone:flex-[1_1_100%] phone:max-w-none desktop:gap-1 desktop:min-w-[160px] desktop:max-w-[340px]'
+  'compact:grow compact:basis-full compact:min-w-0 tablet:w-full tablet:max-w-none ' +
+  'tablet:grow tablet:basis-[min(240px,100%)] tablet:min-w-0 ' +
+  'phone:grow phone:basis-full phone:max-w-none desktop:gap-1 desktop:min-w-[160px] desktop:max-w-[340px]'
 const filterCaptionStyle =
   'text-[12px] font-[650] text-[#726c82] teacher:text-[#c7badb] ' + 'desktop:text-[11px]'
 const filterSelectStyle =
   'tablet:w-full tablet:min-h-11 desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] ' +
   'desktop:text-[12px]'
-const profileButtonStyle = outlineButtonStyle + ' phone:w-full'
+const profileButtonStyle =
+  outlineButtonStyle + ' phone:w-full desktop:py-[5px] desktop:px-2 desktop:text-[11px]'
 const profileFieldStyle =
-  'flex flex-col gap-1.5 min-w-0 flex-[1_1_170px] desktop:flex-[0_1_auto] desktop:flex-row ' +
+  'flex flex-col gap-1.5 min-w-0 grow basis-[170px] desktop:flex-initial desktop:flex-row ' +
   'desktop:items-center desktop:gap-[9px]'
 const profileCaptionStyle = 'text-[12px] text-[#81738f] desktop:whitespace-nowrap'
 const profileValueStyle = 'text-[15px] leading-[1.5] wrap-anywhere desktop:text-[13px]'
@@ -233,11 +242,17 @@ function Workspace({ page }: { page: Page }) {
 
   return (
     <div
-      className={`shell flex min-h-screen tablet:block role-${role} ${dark ? 'theme-dark' : ''} ${collapsed ? 'collapsed' : ''} ${assistantOpen ? 'assistant-open' : ''}`}
+      className={`workspace-theme ${printLayout} flex min-h-screen tablet:block ${dark ? 'theme-dark' : ''} ${collapsed ? 'screen:[--rail:68px]' : 'screen:[--rail:220px] notebook:[--rail:198px]'}`}
       style={{ '--panel-width': width + 'px' } as React.CSSProperties}
     >
-      <Sidebar {...{ menuOpen, closeMenu, menus, activeGroup, selectPage, openAssistant }} />
-      <main className="workspace flex-1 min-w-0 tablet:w-full tablet:max-w-full teacher:bg-night-bg">
+      <Sidebar {...{ collapsed, menuOpen, closeMenu, menus, activeGroup, selectPage, openAssistant }} />
+      <main
+        className={
+          printLayout +
+          ' screen:pt-(--nav-height) screen:@container flex-1 min-w-0 tablet:w-full tablet:max-w-full teacher:bg-night-bg ' +
+          (assistantOpen ? 'desktop:mr-(--panel)' : '')
+        }
+      >
         <Navbar
           {...{
             menuOpen,
@@ -255,8 +270,9 @@ function Workspace({ page }: { page: Page }) {
 
         <div
           className={
-            'content tablet:[&>section]:max-w-full tablet:[&>div]:max-w-full max-w-[1440px] my-0 mx-auto pt-8.5 ' +
-            'pb-[50px] px-9.5 min-w-0 laptop:py-7 laptop:px-6 ' +
+            printLayout +
+            ' *:min-w-0 tablet:[&>section]:max-w-full tablet:[&>div]:max-w-full max-w-[1440px] my-0 mx-auto pt-8.5 ' +
+            'pb-12.5 px-9.5 min-w-0 laptop:py-7 laptop:px-6 ' +
             'compact:py-5.5 compact:px-4 tablet:w-full tablet:max-w-full tablet:pt-6 ' +
             'tablet:pb-[max(40px,env(safe-area-inset-bottom))] tablet:px-5 ' +
             'phone:pt-5 phone:pb-[max(34px,env(safe-area-inset-bottom))] phone:px-[13px] ' +
@@ -267,16 +283,16 @@ function Workspace({ page }: { page: Page }) {
         >
           <section
             className={
-              'page-heading flex items-end justify-between gap-[16px] mb-[24px] ' +
-              'desktop:mb-[10px] desktop:items-center tablet:gap-[10px] tablet:mb-[20px] ' +
-              'compact:items-start compact:flex-col phone:mb-[16px] phone:gap-[5px] ' +
+              'print:hidden! workspace-sm:flex-wrap flex items-end justify-between gap-4 mb-6 ' +
+              'desktop:mb-2.5 desktop:items-center tablet:gap-2.5 tablet:mb-5 ' +
+              'compact:items-start compact:flex-col phone:mb-4 phone:gap-[5px] ' +
               'tablet:max-w-full'
             }
           >
             <div className="min-w-0">
               <h1 className="desktop:text-[25px] phone:text-[22px]">{activeGroup.label}</h1>
             </div>
-            <span className={`scope-label ${scopeBadgeStyle}`}>
+            <span className={scopeBadgeStyle}>
               {scoped.role === 'student'
                 ? '學生 ' + scoped.studentId
                 : courseId
@@ -287,12 +303,10 @@ function Workspace({ page }: { page: Page }) {
             </span>
           </section>
 
-          {courseRequest.error && (
-            <div className={`notice error ${errorNoticeStyle}`}>{courseRequest.error}</div>
-          )}
+          {courseRequest.error && <div className={errorNoticeStyle}>{courseRequest.error}</div>}
 
           {role === 'teacher' ? (
-            <section className={`filters ${filterBarStyle}`}>
+            <section className={filterBarStyle}>
               <label className={filterFieldStyle}>
                 <span className={filterCaptionStyle}>分析課程</span>
                 <select
@@ -333,12 +347,12 @@ function Workspace({ page }: { page: Page }) {
               </label>
               <div
                 className={
-                  'profile-handoff teacher-scope-handoff flex flex-[1_1_100%] gap-2.5 flex-wrap items-center ' +
-                  'justify-between max-w-none phone:items-start desktop:flex-[1_1_220px] desktop:justify-end ' +
+                  'flex grow basis-full gap-2.5 flex-wrap items-center ' +
+                  'justify-between max-w-none phone:items-start desktop:grow desktop:basis-[220px] desktop:justify-end ' +
                   'desktop:gap-[5px]'
                 }
               >
-                <span className="text-[12px] text-[#81738f] flex-1 min-w-[100px] text-left teacher:text-[#c2b4d7] desktop:text-[11px] desktop:leading-[1.4]">
+                <span className="text-[12px] text-[#81738f] flex-1 min-w-25 text-left teacher:text-[#c2b4d7] desktop:text-[11px] desktop:leading-[1.4]">
                   {classOnlyPage
                     ? page === 'grades'
                       ? '全班成績清單 · 可點選學生檢視個人'
@@ -350,33 +364,24 @@ function Workspace({ page }: { page: Page }) {
                         : '正在分析：全部 OOP 課程'}
                 </span>
                 {studentId && (
-                  <button
-                    className={`outline-button ${profileButtonStyle}`}
-                    onClick={() => chooseTeacherStudent('')}
-                  >
+                  <button className={profileButtonStyle} onClick={() => chooseTeacherStudent('')}>
                     返回全班
                   </button>
                 )}
                 {page !== 'grades' && (
-                  <button
-                    className={`outline-button ${profileButtonStyle}`}
-                    onClick={() => selectPage('grades')}
-                  >
+                  <button className={profileButtonStyle} onClick={() => selectPage('grades')}>
                     查看學生成績
                   </button>
                 )}
                 {classOnlyPage && studentId && (
-                  <button
-                    className={`outline-button ${profileButtonStyle}`}
-                    onClick={() => selectPage('overview')}
-                  >
+                  <button className={profileButtonStyle} onClick={() => selectPage('overview')}>
                     個人分析
                   </button>
                 )}
               </div>
             </section>
           ) : (
-            <section className={`filters personal-scope ${filterBarStyle}`}>
+            <section className={filterBarStyle}>
               <div className={profileFieldStyle}>
                 <small className={profileCaptionStyle}>目前學習課程</small>
                 <strong className={profileValueStyle}>
@@ -393,9 +398,9 @@ function Workspace({ page }: { page: Page }) {
             <nav
               ref={tabs}
               className={
-                'page-tabs flex items-center gap-1 overflow-x-auto whitespace-nowrap bg-white ' +
-                '[border:1px_solid_#e8e2f0] rounded-[10px] p-[5px] mt-0 mb-3 mx-0 ' +
-                '[scrollbar-width:thin] teacher:bg-night-panel teacher:border-night-border ' +
+                'print:hidden! workspace-sm:max-w-full workspace-sm:overflow-auto flex items-center gap-1 overflow-x-auto whitespace-nowrap bg-white ' +
+                'border border-[#e8e2f0] rounded-[10px] p-[5px] mt-0 mb-3 mx-0 ' +
+                'scrollbar-thin teacher:bg-night-panel teacher:border-night-border ' +
                 'tablet:flex tablet:mb-2.5 tablet:max-w-full'
               }
               aria-label={activeGroup.label + '分頁'}
@@ -406,14 +411,10 @@ function Workspace({ page }: { page: Page }) {
                   type="button"
                   aria-current={page === item.id ? 'page' : undefined}
                   className={
-                    'shrink-0 min-h-9 [border:0] rounded-[6px] bg-transparent text-[#70647e] font-[650] text-[13px] py-[7px] ' +
-                    'px-3.5 hover:bg-[#f4effa] [&.active]:bg-[#ece4f7] [&.active]:text-[#684995] ' +
-                    '[&.active]:[box-shadow:inset_0_-2px_#9674c1] teacher:text-[#c8bdd8] teacher:hover:bg-[#352a48] ' +
-                    'teacher:[&.active]:bg-[#47335e] teacher:[&.active]:text-[#f0e5ff] ' +
-                    'teacher:[&.active]:[box-shadow:inset_0_-2px_#b99add] ' +
-                    'tablet:min-h-10.5 tablet:py-2 tablet:px-3' +
-                    ' ' +
-                    (page === item.id ? 'active' : '')
+                    'shrink-0 min-h-9 border-0 rounded-md font-[650] text-[13px] py-[7px] px-3.5 tablet:min-h-10.5 tablet:py-2 tablet:px-3 ' +
+                    (page === item.id
+                      ? 'bg-[#ece4f7] text-[#684995] shadow-[inset_0_-2px_#9674c1] teacher:bg-[#47335e] teacher:text-[#f0e5ff] teacher:shadow-[inset_0_-2px_#b99add]'
+                      : 'bg-transparent text-[#70647e] hover:bg-[#f4effa] teacher:text-[#c8bdd8] teacher:hover:bg-[#352a48]')
                   }
                   onClick={() => selectPage(item.id)}
                 >
@@ -422,9 +423,7 @@ function Workspace({ page }: { page: Page }) {
               ))}
             </nav>
           )}
-          {studentsRequest.error && (
-            <div className={`notice error ${errorNoticeStyle}`}>{studentsRequest.error}</div>
-          )}
+          {studentsRequest.error && <div className={errorNoticeStyle}>{studentsRequest.error}</div>}
 
           <Routes key={role + scopeKey + page}>
             <Route
@@ -484,9 +483,8 @@ function Workspace({ page }: { page: Page }) {
         <button
           type="button"
           className={
-            'mobile-backdrop assistant-backdrop hidden tablet:block tablet:fixed tablet:inset-0 tablet:z-65 ' +
-            'tablet:[border:0] tablet:rounded-[0] tablet:[background:rgba(34,25,49,0.34)] tablet:p-0 tablet:w-full ' +
-            'tablet:h-full tablet:cursor-pointer teacher:[background:rgba(8,5,14,0.61)]'
+            drawerBackdropStyle +
+            ' tablet:top-(--nav-height) tablet:h-[calc(100dvh-var(--nav-height))] tablet:z-65'
           }
           aria-label="關閉 AI 助理"
           onClick={() => setAssistantOpen(false)}

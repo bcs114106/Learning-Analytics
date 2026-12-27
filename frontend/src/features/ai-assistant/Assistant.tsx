@@ -1,12 +1,13 @@
 import { X, Plus, ArrowUp, ArrowRight, MessageSquareText } from 'lucide-react'
 import { useStored } from '@/context/useStored'
-import { mutedTextStyle, noticeStyle } from '@/components/common/styles'
+import { mutedTextStyle, errorMessageStyle } from '@/components/common/styles'
 import { useEffect, useRef, useState } from 'react'
 import type { Scope } from '@/types/user'
 import { getContext, askAssistant } from '@/api/aiAgentApi'
 
+const assistantRowStyle = 'flex items-center justify-between gap-2.5'
 const assistantButtonStyle =
-  'bg-[#f3eff7] [border:0] rounded-[8px] w-7.5 h-7.5 text-[19px] text-[#71618b] cursor-pointer ' +
+  'screen:grid screen:place-items-center screen:p-0 bg-[#f3eff7] border-0 rounded-lg w-7.5 h-7.5 text-[19px] text-[#71618b] cursor-pointer ' +
   'tablet:min-w-11 tablet:min-h-11 teacher:bg-[#3b2e50] teacher:text-[#d7c3f7]'
 const contextLabelStyle = 'text-[#81788d] text-[12px] teacher:text-[#c3b2d6]'
 const messageNoteStyle = 'block text-[11px] text-lavender mt-[3px] mb-1.5 mx-0 ' + 'teacher:text-[#d3bafa]'
@@ -38,6 +39,7 @@ export function Assistant({
     [error, setError] = useState('')
   const end = useRef<HTMLDivElement>(null),
     serial = useRef(0)
+  const [keyboardCompact, setKeyboardCompact] = useState(false)
   const panel = useRef<HTMLElement>(null)
   // iOS Safari's software keyboard changes the visual viewport. Track it so
   // the composer stays within the visible screen instead of behind the keyboard.
@@ -47,7 +49,7 @@ export function Assistant({
     const sync = () => {
       panel.current?.style.setProperty('--assistant-visual-height', viewport.height + 'px')
       panel.current?.style.setProperty('--assistant-visual-top', viewport.offsetTop + 'px')
-      panel.current?.classList.toggle('assistant-keyboard-compact', viewport.height < 500)
+      setKeyboardCompact(viewport.height < 500)
     }
     sync()
     viewport.addEventListener('resize', sync)
@@ -107,21 +109,24 @@ export function Assistant({
     <aside
       ref={panel}
       className={
-        'assistant-panel fixed right-0 top-0 bottom-0 w-[min(400px,100vw)] z-40 bg-white ' +
-        '[box-shadow:-12px_0_40px_#33284a24] [border-left:1px_solid_#e8e4ed] flex flex-col p-4 box-border ' +
-        'tablet:z-70 tablet:w-[min(480px,100%)] tablet:max-w-full tablet:top-[var(--assistant-visual-top,0px)] ' +
-        'tablet:right-0 tablet:bottom-auto tablet:h-[var(--assistant-visual-height,100dvh)] ' +
+        'print:hidden! desktop:top-(--nav-height) desktop:w-(--panel) desktop:p-5 screen:shadow-[-4px_0_16px_#25134508] fixed right-0 top-0 bottom-0 w-[min(400px,100vw)] z-40 bg-white ' +
+        'shadow-[-12px_0_40px_#33284a24] border-l border-[#e8e4ed] flex flex-col p-4 box-border ' +
+        'tablet:z-70 tablet:w-[min(480px,100%)] tablet:max-w-full tablet:top-[calc(var(--assistant-visual-top,0px)+var(--nav-height))] ' +
+        'tablet:right-0 tablet:bottom-auto tablet:h-[calc(var(--assistant-visual-height,100dvh)-var(--nav-height))] ' +
         'tablet:max-h-[var(--assistant-visual-height,100dvh)] tablet:p-3.5 ' +
         'tablet:pt-[max(14px,env(safe-area-inset-top))] tablet:pb-[max(10px,env(safe-area-inset-bottom))] ' +
         'tablet:pr-[max(14px,env(safe-area-inset-right))] tablet:pl-[max(14px,env(safe-area-inset-left))] ' +
         'tablet:overflow-hidden tablet:overscroll-contain ' +
-        'phone:w-full phone:[border-left:0] teacher:bg-[#211b2f] teacher:border-[#4a3b5e] teacher:text-[#f1eafa] ' +
-        'teacher:[box-shadow:-12px_0_40px_#120d1faa]'
+        'phone:border-l-0 teacher:bg-[#211b2f] teacher:border-[#4a3b5e] teacher:text-[#f1eafa] '
       }
       aria-label={name}
     >
       <div
-        className="panel-resize"
+        className={
+          'screen:absolute screen:inset-y-0 screen:-left-[5px] screen:w-2.5 screen:cursor-col-resize screen:touch-none screen:select-none tablet:hidden ' +
+          'screen:[&:is(:hover,:active,:focus-visible)]:bg-[linear-gradient(90deg,transparent_35%,#aa8bd8_35%_65%,transparent_65%)] ' +
+          'desktop:before:absolute desktop:before:top-[46%] desktop:before:left-[3px] desktop:before:w-1 desktop:before:h-9.5 desktop:before:rounded-md desktop:before:bg-[#a18ac488]'
+        }
         role="separator"
         title="拖曳或使用左右方向鍵調整寬度"
         aria-label="調整助理寬度"
@@ -142,14 +147,20 @@ export function Assistant({
           }
         }}
       />
-      <header className="assistant-top flex items-center justify-between gap-2.5 pt-[5px] pb-4 px-0 tablet:shrink-0 tablet:pb-3">
-        <div className="flex items-center justify-between gap-2.5">
-          <span className="ai-spark bg-[#ede6f8] text-lavender rounded-[8px] py-[7px] px-2.5 teacher:bg-[#44325d] teacher:text-[#dac4ff]">
+      <header
+        className={
+          assistantRowStyle +
+          ' pt-[5px] pb-4 px-0 tablet:shrink-0 ' +
+          (keyboardCompact ? 'tablet:pb-1' : 'tablet:pb-3')
+        }
+      >
+        <div className={assistantRowStyle}>
+          <span className="bg-[#ede6f8] text-lavender rounded-lg py-[7px] px-2.5 teacher:bg-[#44325d] teacher:text-[#dac4ff]">
             <MessageSquareText size={18} />
           </span>
           <b>{name}</b>
         </div>
-        <div className="flex items-center justify-between gap-2.5">
+        <div className={assistantRowStyle}>
           <button
             className={assistantButtonStyle}
             aria-label="清除對話"
@@ -171,9 +182,10 @@ export function Assistant({
       </header>
       <div
         className={
-          'assistant-context flex flex-col gap-[5px] p-[13px] bg-[#f5f2f9] rounded-[12px] ' +
-          'tablet:p-[10px] wrap-anywhere landscape-drawer:hidden ' +
-          'teacher:bg-[#30263f] teacher:text-[#f1eafa]'
+          'screen:border screen:border-[#a28db635] short-screen:hidden flex flex-col gap-[5px] p-[13px] bg-[#f5f2f9] rounded-xl ' +
+          'tablet:p-2.5 wrap-anywhere landscape-drawer:hidden ' +
+          'teacher:bg-[#30263f] teacher:text-[#f1eafa] ' +
+          (keyboardCompact ? 'tablet:hidden' : '')
         }
       >
         <small className={contextLabelStyle}>目前分析範圍</small>
@@ -183,9 +195,9 @@ export function Assistant({
           {scope.studentId ? ' · 學生 ' + scope.studentId : ''}
         </span>
       </div>
-      <div className="assistant-messages flex-1 overflow-auto py-[12px] min-h-0 tablet:overscroll-contain tablet:[-webkit-overflow-scrolling:touch]">
+      <div className="screen:scrollbar-thin screen:overscroll-contain flex-1 overflow-auto py-3 min-h-0 tablet:overscroll-contain tablet:[-webkit-overflow-scrolling:touch]">
         {!messages.length && (
-          <div className="assistant-welcome my-5 mx-0 text-[13px] text-[#736c7f] phone:my-2.5 phone:mx-0 teacher:text-[#c3b2d6]">
+          <div className="my-5 mx-0 text-[13px] text-[#736c7f] phone:my-2.5 phone:mx-0 teacher:text-[#c3b2d6]">
             <h3 className="text-[16px] text-[#31273e] phone:my-2 phone:mx-0 teacher:text-[#eadcfb]">
               想了解哪些學習情況？
             </h3>
@@ -196,13 +208,10 @@ export function Assistant({
           <article
             key={i}
             className={
-              'py-3 px-3.5 rounded-[14px] my-2.5 mx-0 max-w-[95%] w-[fit-content] ' +
-              '[&.user]:ml-auto [&.user]:bg-lavender [&.user]:text-white ' +
-              '[&.assistant]:bg-[#f5f3f8] [&.assistant]:text-[#322b3d] ' +
-              'teacher:[&.assistant]:bg-[#30263f] teacher:[&.assistant]:text-[#f1eafa] teacher:[&.user]:bg-[#6a528f] ' +
-              'teacher:[&.user]:text-white' +
-              ' ' +
-              ('chat-message ' + m.kind)
+              'py-3 px-3.5 rounded-[14px] my-2.5 mx-0 max-w-[95%] w-fit ' +
+              (m.kind === 'user'
+                ? 'ml-auto bg-lavender text-white teacher:bg-[#6a528f]'
+                : 'bg-[#f5f3f8] text-[#322b3d] teacher:bg-[#30263f] teacher:text-[#f1eafa]')
             }
           >
             {m.kind === 'assistant' && (
@@ -214,16 +223,26 @@ export function Assistant({
             ) : null}
           </article>
         ))}
-        {busy && <p className={`muted ${mutedTextStyle}`}>正在查詢與分析資料…</p>}
-        {error && <p className={`notice error ${noticeStyle}`}>{error}</p>}
+        {busy && <p className={mutedTextStyle}>正在查詢與分析資料…</p>}
+        {error && <p className={errorMessageStyle}>{error}</p>}
         <div ref={end} />
       </div>
-      <div className="assistant-input [border-top:1px_solid_#eee9f3] pt-2.5 tablet:shrink-0 teacher:border-[#4a3b5e]">
-        <div className="suggestions grid gap-[5px] mb-[10px] tablet:flex tablet:overflow-x-auto tablet:gap-[7px] tablet:max-w-full tablet:pb-[4px]">
+      <div
+        className={
+          'border-t border-[#eee9f3] pt-2.5 tablet:shrink-0 teacher:border-[#4a3b5e] ' +
+          (keyboardCompact ? 'tablet:pt-[5px]' : '')
+        }
+      >
+        <div
+          className={
+            'grid gap-[5px] mb-2.5 short-screen:hidden tablet:overflow-x-auto tablet:gap-[7px] tablet:max-w-full tablet:pb-1 ' +
+            (keyboardCompact ? 'tablet:hidden' : 'tablet:flex')
+          }
+        >
           {prompts.map((p) => (
             <button
               className={
-                'bg-[#f7f5fa] [border:0] rounded-[8px] text-left py-[9px] px-2.5 text-[#6e5a96] text-[12px] ' +
+                'tablet:flex-none tablet:max-w-[230px] tablet:whitespace-normal tablet:leading-[1.4] tablet:min-h-9.5 screen:hover:bg-[#9983c42b] bg-[#f7f5fa] border-0 rounded-lg text-left py-[9px] px-2.5 text-[#6e5a96] text-[12px] ' +
                 'cursor-pointer disabled:opacity-50 teacher:bg-[#382a49] teacher:text-[#d9c5f8]'
               }
               disabled={busy || !eligible}
@@ -231,14 +250,14 @@ export function Assistant({
               onClick={() => send(p)}
             >
               {p}{' '}
-              <span className="float-right">
+              <span className="float-right tablet:float-none tablet:ml-[3px]">
                 <ArrowRight size={15} />
               </span>
             </button>
           ))}
         </div>
         <form
-          className="flex items-end gap-1.5 [border:1px_solid_#dfd9e9] rounded-[12px] p-2 teacher:bg-[#30263f] teacher:border-[#58456c]"
+          className="flex items-end gap-1.5 border border-[#dfd9e9] rounded-xl p-2 teacher:bg-[#30263f] teacher:border-[#58456c]"
           onSubmit={(e) => {
             e.preventDefault()
             send(question)
@@ -246,8 +265,8 @@ export function Assistant({
         >
           <textarea
             className={
-              'flex-1 resize-none [border:0] [outline:none] [font-family:inherit] text-[13px] min-w-0 ' +
-              'tablet:text-[16px] tablet:max-w-full tablet:max-h-[90px] tablet:leading-[1.4] ' +
+              'flex-1 resize-none border-0 outline-none font-[family-name:inherit] text-[13px] min-w-0 ' +
+              'tablet:text-[16px] tablet:max-w-full tablet:max-h-22.5 tablet:leading-[1.4] ' +
               'teacher:bg-transparent teacher:text-[#f2eafa]'
             }
             rows={2}
@@ -259,7 +278,7 @@ export function Assistant({
           />
           <button
             className={
-              'bg-lavender text-white [border:0] rounded-[8px] w-8 h-8 text-[18px] cursor-pointer ' +
+              'screen:grid screen:place-items-center screen:p-0 bg-lavender text-white border-0 rounded-lg w-8 h-8 text-[18px] cursor-pointer ' +
               'disabled:opacity-40 tablet:min-w-11 tablet:min-h-11 ' +
               'teacher:bg-[#765aa9] teacher:text-white'
             }
@@ -270,7 +289,12 @@ export function Assistant({
             <ArrowUp size={17} />
           </button>
         </form>
-        <small className="block text-center text-[#938b9e] text-[11px] m-2 tablet:mt-[5px] tablet:mb-0 tablet:mx-0 teacher:text-[#b8a8ce]">
+        <small
+          className={
+            'block short-screen:hidden text-center text-[#938b9e] text-[11px] m-2 tablet:mt-[5px] tablet:mb-0 tablet:mx-0 teacher:text-[#b8a8ce] ' +
+            (keyboardCompact ? 'tablet:hidden' : '')
+          }
+        >
           AI 回覆供學習與教學參考
         </small>
       </div>

@@ -2,11 +2,15 @@ import { courseName } from '@/components/common/courseName'
 import { ArrowRight } from 'lucide-react'
 import { RateFill } from '@/components/charts/AnalyticsCharts'
 import {
+  barListStyle,
   barTrackStyle,
   emptyMessageStyle,
-  panelHeadingStyle,
+  tableScrollStyle,
+  panelTitleStyle,
+  panelHeadingBase,
+  panelBaseStyle,
   panelDescriptionStyle,
-  noticeStyle,
+  errorMessageStyle,
   barRowStyle,
   barLabelStyle,
   barValueStyle,
@@ -42,35 +46,23 @@ function Panel({
   title,
   desc,
   children,
-  extra = '',
   action,
 }: {
   title: string
   desc?: string
   children: ReactNode
-  extra?: string
   action?: () => void
 }) {
   return (
-    <section
-      className={
-        'bg-white [border:1px_solid_#ebe8f1] rounded-[15px] p-6 ' +
-        '[box-shadow:0_3px_12px_#3d305006] min-w-0 h-full ' +
-        'compact:p-[17px] tablet:p-[17px] tablet:max-w-full ' +
-        'phone:p-3.5 phone:rounded-[13px] teacher:bg-night-panel teacher:border-night-border ' +
-        'teacher:[box-shadow:0_3px_12px_#100b2114] desktop:py-[13px] desktop:px-[15px] desktop:rounded-[11px]' +
-        ' ' +
-        ('panel dashboard-panel ' + extra)
-      }
-    >
-      <div className={`panel-heading ${panelHeadingStyle}`}>
+    <section className={panelBaseStyle + ' h-full'}>
+      <div className={`${panelHeadingBase} mb-4.5 phone:mb-3`}>
         <div className="min-w-0">
-          <h2 className="tablet:text-[16px] desktop:text-[15px]">{title}</h2>
+          <h2 className={panelTitleStyle}>{title}</h2>
           {desc && <p className={panelDescriptionStyle}>{desc}</p>}
         </div>
         {action && (
           <button
-            className="dash-link bg-transparent [border:0] text-[#7958a8] text-[12px] font-[650] py-1.5 px-0 whitespace-nowrap shrink-0 hover:underline teacher:text-[#cbb4f2]"
+            className="print:hidden! bg-transparent border-0 text-[#7958a8] text-[12px] font-[650] py-1.5 px-0 whitespace-nowrap shrink-0 hover:underline teacher:text-[#cbb4f2]"
             onClick={action}
           >
             查看明細 <ArrowRight size={14} />
@@ -232,29 +224,29 @@ export function Dashboard({
   return (
     <div
       className={
-        'dashboard [--dash-track:#eee9f6] [--dash-core:#fff] ' +
+        '[--dash-track:#eee9f6] [--dash-core:#fff] ' +
         '[--dash-grid:#eae4f1] [--dash-axis:#80728c] min-w-0 ' +
         'teacher:[--dash-track:#483958] teacher:[--dash-core:#2b233b] teacher:[--dash-grid:#44364f] ' +
         'teacher:[--dash-axis:#c3b3d7]'
       }
     >
       {active.loading ? (
-        <p className={`dashboard-status ${dashboardNoteStyle}`} role="status">
+        <p className={dashboardNoteStyle} role="status">
           正在讀取分析結果…
         </p>
       ) : active.errors.length > 0 ? (
-        <p className={`notice error ${noticeStyle}`}>部分分析結果尚未載入，已保留可取得的指標。</p>
+        <p className={errorMessageStyle}>部分分析結果尚未載入，已保留可取得的指標。</p>
       ) : null}
-      <div className="dashboard-rings grid grid-cols-4 gap-[14px] mb-[18px] desktop:gap-[10px] desktop:mb-[10px] narrow:grid-cols-2 phone:gap-[9px]">
+      <div className="workspace-md:grid-cols-2 workspace-xxs:grid-cols-1 grid grid-cols-4 gap-3.5 mb-4.5 desktop:gap-2.5 desktop:mb-2.5 narrow:grid-cols-2 phone:gap-[9px]">
         {cards.map((card) => (
           <Ring key={card.primaryLabel} {...card} />
         ))}
       </div>
       <div
         className={
-          'dashboard-primary grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start gap-[16px] mb-[16px] ' +
-          'desktop:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)] desktop:gap-[10px] desktop:mb-[10px] ' +
-          'desktop:items-stretch tablet:grid-cols-1 phone:gap-[12px] phone:mb-[12px]'
+          'workspace-sm:grid-cols-1 grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start gap-4 mb-4 ' +
+          'desktop:grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)] desktop:gap-2.5 desktop:mb-2.5 ' +
+          'desktop:items-stretch tablet:grid-cols-1 phone:gap-3 phone:mb-3'
         }
       >
         <Panel title="學習活動趨勢" desc="最近 10 週（含無提交週）" action={() => onNavigate('progress')}>
@@ -281,16 +273,19 @@ export function Dashboard({
       <div
         className={
           'grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 mb-4 ' +
-          '[align-items:start] medium:grid-cols-1 phone:gap-3 phone:mb-3 phone:grid-cols-1 ' +
+          'items-start medium:grid-cols-1 phone:gap-3 phone:mb-3 phone:grid-cols-1 ' +
           'desktop:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.85fr)] desktop:gap-2.5 desktop:mb-2 ' +
-          'desktop:items-stretch notebook:grid-cols-2' +
-          ' ' +
-          ('dashboard-secondary ' + (student ? 'dashboard-personal-bottom' : ''))
+          'desktop:items-stretch notebook:grid-cols-2 workspace-md:grid-cols-1 workspace-md:[&>*]:col-auto! notebook:[&>:first-child]:col-span-full'
         }
       >
         {student ? (
           <Panel title="最近提交紀錄" action={() => onNavigate('replay')}>
-            <div className="table-scroll dash-recent">
+            <div
+              className={
+                tableScrollStyle +
+                ' [&_td:first-child]:whitespace-nowrap [&_td:first-child]:tabular-nums [&_td:nth-child(2)]:max-w-[240px] [&_td:nth-child(2)]:truncate tablet:[&_td:nth-child(2)]:max-w-[200px]'
+              }
+            >
               <table>
                 <thead>
                   <tr>
@@ -307,12 +302,10 @@ export function Dashboard({
                       <td>
                         <span
                           className={
-                            'text-[11px] py-[3px] px-[5px] rounded-[5px] bg-[#f8ebdb] text-[#87632b] whitespace-nowrap ' +
-                            '[&.passed]:bg-[#e3f1e9] [&.passed]:text-[#33735a] ' +
-                            'teacher:bg-[#49372e] teacher:text-[#f2d6a6] teacher:[&.passed]:bg-[#25473d] ' +
-                            'teacher:[&.passed]:text-[#b7ead3]' +
-                            ' ' +
-                            ('dash-status-tag ' + (r.category === '全部通過' ? 'passed' : ''))
+                            'text-[11px] py-[3px] px-[5px] rounded-[5px] whitespace-nowrap ' +
+                            (r.category === '全部通過'
+                              ? 'bg-[#e3f1e9] text-[#33735a] teacher:bg-[#25473d] teacher:text-[#b7ead3]'
+                              : 'bg-[#f8ebdb] text-[#87632b] teacher:bg-[#49372e] teacher:text-[#f2d6a6]')
                           }
                         >
                           {r.category}
@@ -322,18 +315,18 @@ export function Dashboard({
                   ))}
                 </tbody>
               </table>
-              {!recent.length && <p className={`empty ${emptyMessageStyle}`}>尚無具有效時間的提交紀錄。</p>}
+              {!recent.length && <p className={emptyMessageStyle}>尚無具有效時間的提交紀錄。</p>}
             </div>
           </Panel>
         ) : (
           <Panel title="課程參與概況" desc="各課程不重複修課學生 ID 數" action={() => onNavigate('courses')}>
-            <div className="bars grid gap-4.5 desktop:gap-[9px]">
+            <div className={barListStyle}>
               {ranked.map((c) => (
-                <div className={`bar-row ${barRowStyle}`} key={c.unit_id}>
+                <div className={barRowStyle} key={c.unit_id}>
                   <span className={barLabelStyle} title={courseName(c.course_name)}>
                     {courseName(c.course_name)}
                   </span>
-                  <div className={`bar-track ${barTrackStyle}`}>
+                  <div className={barTrackStyle}>
                     <RateFill
                       value={(100 * c.student_count) / Math.max(1, ...ranked.map((x) => x.student_count))}
                     />
@@ -351,7 +344,7 @@ export function Dashboard({
           title={student ? '下一步練習' : '教學關注重點'}
           action={() => onNavigate(student ? 'recommendation' : 'diagnosis')}
         >
-          <div className="dashboard-habit-stats grid grid-cols-2 gap-[12px] desktop:gap-[7px] phone:gap-[8px]">
+          <div className="grid grid-cols-2 gap-3 desktop:gap-[7px] phone:gap-2">
             {[
               ['反覆失敗組合', e?.repeat_failure_pairs],
               ['逾期未提交', dl?.overdue],
@@ -359,7 +352,7 @@ export function Dashboard({
               ['平均活躍天數', d.habits?.summary?.average_active_days],
             ].map(([label, v]) => (
               <div
-                className="flex flex-col gap-[7px] bg-[#f6f2fa] min-w-0 rounded-[12px] p-3.5 teacher:bg-[#352746] phone:p-[11px] desktop:gap-1 desktop:p-2 desktop:rounded-[7px]"
+                className="flex flex-col gap-[7px] bg-[#f6f2fa] min-w-0 rounded-xl p-3.5 teacher:bg-[#352746] phone:p-[11px] desktop:gap-1 desktop:p-2 desktop:rounded-[7px]"
                 key={String(label)}
               >
                 <span className="text-[12px] text-[#6c5c7e] teacher:text-[#c6b5d8] desktop:text-[11px]">
@@ -373,7 +366,7 @@ export function Dashboard({
           </div>
         </Panel>
       </div>
-      <p className={`dashboard-footnote ${dashboardNoteStyle}`}>
+      <p className={dashboardNoteStyle}>
         「—」代表尚無足夠資料；百分比依各指標的有效分母計算。首頁顯示前 6 個有效章節，完整結果請查看明細。
       </p>
     </div>

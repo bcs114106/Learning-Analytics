@@ -2,14 +2,18 @@ import { usePageState } from '@/context/usePageState'
 import { RateFill } from '@/components/charts/AnalyticsCharts'
 import {
   scopeBadgeStyle,
+  barListStyle,
   barTrackStyle,
   metricCardStyle,
   metricLabelStyle,
   metricValueStyle,
   metricDetailStyle,
   emptyMessageStyle,
+  boundedTableStyle,
+  tableScrollStyle,
   outlineButtonStyle,
-  noticeStyle,
+  errorMessageStyle,
+  rateCellStyle,
   tinyTrackStyle,
   toolSelectStyle,
   analysisNoteStyle,
@@ -23,6 +27,10 @@ import { Panel } from '@/components/common/Panel'
 import { useEffect, useState } from 'react'
 import { getData } from '@/api/client'
 
+const detailGridStyle =
+  'workspace-sm:grid-cols-1 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3 items-start tablet:grid-cols-1'
+const replayTermStyle = 'text-[#83758e] teacher:text-night-muted'
+const replayValueStyle = 'm-0 wrap-anywhere'
 const replayButtonStyle = outlineButtonStyle + ' disabled:opacity-45 disabled:cursor-not-allowed'
 
 export type DetailFeature = 'solve' | 'replay' | 'weakchapters' | 'stuck'
@@ -33,8 +41,8 @@ const pct = (v: number | null | undefined) => (v == null ? '—' : n(v) + '%')
 const time = (v: unknown) => (v ? String(v).replace('T', ' ').slice(0, 16) : '—')
 function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <article className={`metric lavender ${metricCardStyle}`}>
-      <div className={`metric-label ${metricLabelStyle}`}>{label}</div>
+    <article className={metricCardStyle('lavender')}>
+      <div className={metricLabelStyle}>{label}</div>
       <strong className={metricValueStyle}>{value}</strong>
       <small className={metricDetailStyle}>{detail}</small>
     </article>
@@ -51,11 +59,11 @@ function Replay({ rows, profile }: { rows: any[]; profile: Profile }) {
       title="提交事件回放"
       desc={'課程 ' + profile.courseId + ' · 學生 ' + profile.studentId + ' · 最近最多 80 筆具有效時間的提交'}
     >
-      <div className="replay-grid grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-[12px] items-start tablet:grid-cols-1">
+      <div className={detailGridStyle}>
         <div>
           <input
             type="search"
-            className="replay-search desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px] w-full mb-2"
+            className="desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px] w-full mb-2"
             value={filter}
             placeholder="搜尋題目"
             aria-label="搜尋提交題目"
@@ -64,7 +72,7 @@ function Replay({ rows, profile }: { rows: any[]; profile: Profile }) {
               setIndex(0)
             }}
           />
-          <div className="table-scroll replay-table">
+          <div className={tableScrollStyle + ' max-h-[390px] overflow-auto [&_thead]:sticky [&_thead]:top-0'}>
             <table>
               <thead>
                 <tr>
@@ -76,13 +84,13 @@ function Replay({ rows, profile }: { rows: any[]; profile: Profile }) {
               </thead>
               <tbody>
                 {list.map((r, i) => (
-                  <tr key={i} className={i === selected ? 'replay-selected' : ''}>
+                  <tr key={i} className={i === selected ? 'bg-[#eee8f8] teacher:bg-[#362a49]' : ''}>
                     <td>{time(r.time)}</td>
                     <td>{r.problem}</td>
                     <td>{r.category}</td>
                     <td>
                       <button
-                        className={`text-button ${outlineButtonStyle}`}
+                        className={outlineButtonStyle}
                         aria-pressed={i === selected}
                         onClick={() => setIndex(i)}
                       >
@@ -93,34 +101,34 @@ function Replay({ rows, profile }: { rows: any[]; profile: Profile }) {
                 ))}
               </tbody>
             </table>
-            {!list.length && <p className={`empty ${emptyMessageStyle}`}>沒有符合的提交紀錄。</p>}
+            {!list.length && <p className={emptyMessageStyle}>沒有符合的提交紀錄。</p>}
           </div>
         </div>
-        <div className="replay-detail [border:1px_solid_#e8e2f0] p-3.5 rounded-[10px] min-w-0 bg-[#faf8fd] teacher:border-night-border teacher:bg-[#362a49]">
+        <div className="border border-[#e8e2f0] p-3.5 rounded-[10px] min-w-0 bg-[#faf8fd] teacher:border-night-border teacher:bg-[#362a49]">
           {current ? (
             <>
-              <span className={`scope-label ${scopeBadgeStyle}`}>
+              <span className={scopeBadgeStyle}>
                 事件 {selected + 1} / {list.length}
               </span>
               <h3 className="text-[16px] wrap-anywhere">{current.problem}</h3>
               <dl className="grid grid-cols-[92px_1fr] gap-[9px] my-3 mx-0 text-[13px]">
-                <dt className="text-[#83758e] teacher:text-night-muted">提交時間</dt>
-                <dd className="m-0 wrap-anywhere">{time(current.time)}</dd>
-                <dt className="text-[#83758e] teacher:text-night-muted">提交序號</dt>
-                <dd className="m-0 wrap-anywhere">{n(current.attempt)}</dd>
-                <dt className="text-[#83758e] teacher:text-night-muted">評測狀態</dt>
-                <dd className="m-0 wrap-anywhere">{current.category ?? '—'}</dd>
+                <dt className={replayTermStyle}>提交時間</dt>
+                <dd className={replayValueStyle}>{time(current.time)}</dd>
+                <dt className={replayTermStyle}>提交序號</dt>
+                <dd className={replayValueStyle}>{n(current.attempt)}</dd>
+                <dt className={replayTermStyle}>評測狀態</dt>
+                <dd className={replayValueStyle}>{current.category ?? '—'}</dd>
               </dl>
-              <div className="replay-controls flex gap-2">
+              <div className="flex gap-2">
                 <button
-                  className={`outline-button ${replayButtonStyle}`}
+                  className={replayButtonStyle}
                   disabled={selected === 0}
                   onClick={() => setIndex(selected - 1)}
                 >
                   較新
                 </button>
                 <button
-                  className={`outline-button ${replayButtonStyle}`}
+                  className={replayButtonStyle}
                   disabled={selected >= list.length - 1}
                   onClick={() => setIndex(selected + 1)}
                 >
@@ -129,11 +137,9 @@ function Replay({ rows, profile }: { rows: any[]; profile: Profile }) {
               </div>
             </>
           ) : (
-            <p className={`empty ${emptyMessageStyle}`}>尚無可檢視的事件</p>
+            <p className={emptyMessageStyle}>尚無可檢視的事件</p>
           )}
-          <p className={`analysis-note ${analysisNoteStyle}`}>
-            回放呈現提交與評測事件。現有匯出資料未包含逐次程式碼版本。
-          </p>
+          <p className={analysisNoteStyle}>回放呈現提交與評測事件。現有匯出資料未包含逐次程式碼版本。</p>
         </div>
       </div>
     </Panel>
@@ -170,16 +176,16 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
   if (feature === 'replay' && role === 'teacher')
     return (
       <Panel title="請選擇要檢視的學生">
-        <p className={`empty ${emptyMessageStyle}`}>
+        <p className={emptyMessageStyle}>
           請由上方選擇課程與學生，查看該生逐筆提交事件。教師端會保留目前的分析頁面。
         </p>
       </Panel>
     )
-  if (error) return <div className={`notice error ${noticeStyle}`}>{error}</div>
+  if (error) return <div className={errorMessageStyle}>{error}</div>
   if (!result)
     return (
       <Panel title="正在讀取分析結果">
-        <p className={`empty ${emptyMessageStyle}`}>請稍候。</p>
+        <p className={emptyMessageStyle}>請稍候。</p>
       </Panel>
     )
   if (feature === 'replay')
@@ -207,7 +213,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
           }
     return (
       <>
-        <div className={`metrics student-metrics ${studentMetricGridStyle}`}>
+        <div className={studentMetricGridStyle}>
           <Stat
             label="曾作答題目"
             value={n(p?.attempted)}
@@ -225,13 +231,13 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
             detail="通過 ÷ 明確評測"
           />
         </div>
-        <div className="detail-two grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-[12px] items-start tablet:grid-cols-1">
+        <div className={detailGridStyle}>
           <Panel title="評測狀態分布">
-            <div className="bars grid gap-4.5 desktop:gap-[9px]">
+            <div className={barListStyle}>
               {(result[2].categories ?? []).map((r: any) => (
-                <div className={`bar-row ${barRowStyle}`} key={r.name}>
+                <div className={barRowStyle} key={r.name}>
                   <span className={barLabelStyle}>{r.name}</span>
-                  <div className={`bar-track ${barTrackStyle}`}>
+                  <div className={barTrackStyle}>
                     <RateFill value={e?.submissions ? (100 * r.count) / e.submissions : 0} />
                   </div>
                   <strong className={barValueStyle}>{n(r.count)}</strong>
@@ -240,7 +246,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
             </div>
           </Panel>
           <Panel title="解題完成概況">
-            <div className="detail-list grid gap-[9px] text-[13px]">
+            <div className="grid gap-[9px] text-[13px]">
               {[
                 ['應完成題目', p?.required],
                 ['尚未作答', p ? p.required - p.attempted : null],
@@ -249,7 +255,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
                 ['錯誤修正率', pct(e?.repair_rate)],
               ].map(([label, value]) => (
                 <div
-                  className="flex justify-between items-center gap-2 [border-bottom:1px_solid_#ece7f0] py-[7px] px-0 teacher:border-night-border"
+                  className="flex justify-between items-center gap-2 border-b border-[#ece7f0] py-[7px] px-0 teacher:border-night-border"
                   key={String(label)}
                 >
                   <span>{label}</span>
@@ -270,7 +276,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
     return (
       <>
         <Panel title="待加強章節" desc="依有效章節完成率，由低至高排列。">
-          <div className="tool-row compact-threshold flex gap-2 items-center flex-wrap min-w-0 justify-between compact:w-full tablet:w-full tablet:flex tablet:flex-wrap">
+          <div className="flex gap-2 items-center flex-wrap min-w-0 justify-between compact:w-full tablet:w-full tablet:flex tablet:flex-wrap">
             <label className="flex items-center gap-[7px] text-[13px]">
               完成率低於{' '}
               <select
@@ -289,7 +295,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
               {rows.length} / {all.length} 個有效章節
             </span>
           </div>
-          <div className="table-scroll bounded-table">
+          <div className={boundedTableStyle}>
             <table>
               <thead>
                 <tr>
@@ -308,8 +314,8 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
                     <td>{n(r.attempted)}</td>
                     <td>{n(r.passed)}</td>
                     <td>
-                      <div className="rate-cell flex items-center gap-[8px] min-w-[108px] compact:min-w-[85px] whitespace-nowrap text-[12px] tabular-nums">
-                        <div className={`tiny-track ${tinyTrackStyle}`}>
+                      <div className={rateCellStyle}>
+                        <div className={tinyTrackStyle}>
                           <RateFill value={r.completion_rate} />
                         </div>
                         <span>{pct(r.completion_rate)}</span>
@@ -319,7 +325,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
                 ))}
               </tbody>
             </table>
-            {!rows.length && <p className={`empty ${emptyMessageStyle}`}>目前無符合門檻的有效章節。</p>}
+            {!rows.length && <p className={emptyMessageStyle}>目前無符合門檻的有效章節。</p>}
           </div>
         </Panel>
       </>
@@ -335,7 +341,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
         '反覆失敗（至少 3 次）且未通過共 ' + n(repeat) + ' 題；下表呈現已匯出推薦清單中曾作答且未通過的題目。'
       }
     >
-      <div className="table-scroll bounded-table">
+      <div className={boundedTableStyle}>
         <table>
           <thead>
             <tr>
@@ -358,7 +364,7 @@ export function LearningDetail({ feature, scope }: { feature: DetailFeature; sco
             ))}
           </tbody>
         </table>
-        {!rows.length && <p className={`empty ${emptyMessageStyle}`}>推薦清單中沒有曾作答且未通過的題目。</p>}
+        {!rows.length && <p className={emptyMessageStyle}>推薦清單中沒有曾作答且未通過的題目。</p>}
       </div>
     </Panel>
   )

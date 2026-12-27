@@ -1,7 +1,8 @@
-import {X} from 'lucide-react'
+import { X } from 'lucide-react'
 import { scopeBadgeStyle, outlineButtonStyle } from '@/components/common/styles'
 import { useEffect, useId, useRef } from 'react'
 
+const problemSectionStyle = 'mt-0 mb-[17px] mx-0 min-w-0'
 const problemTextStyle = 'text-[14px] leading-[1.8] m-0 whitespace-pre-wrap wrap-anywhere'
 
 export type RecommendedProblem = {
@@ -80,11 +81,11 @@ export function ProblemReader({ problem, onClose }: { problem: RecommendedProble
     <dialog
       ref={ref}
       className={
-        'problem-dialog w-[min(850px,calc(100vw_-_40px))] max-w-none max-h-[min(88dvh,850px)] p-0 ' +
-        '[border:1px_solid_#e1d7ed] rounded-[17px] bg-white text-[#2c2640] ' +
-        '[box-shadow:0_22px_80px_#1b132d55] overflow-hidden ' +
+        'print:hidden! backdrop:bg-[#20162e96] backdrop:backdrop-blur-[3px] w-[min(850px,calc(100vw_-_40px))] max-w-none max-h-[min(88dvh,850px)] p-0 ' +
+        'border border-[#e1d7ed] rounded-[17px] bg-white text-[#2c2640] ' +
+        'shadow-[0_22px_80px_#1b132d55] overflow-hidden ' +
         'teacher:bg-[#292235] teacher:text-[#f3edf9] teacher:border-[#58486c] ' +
-        'small:w-[calc(100vw_-_20px)] small:max-h-[94dvh] small:rounded-[12px]'
+        'small:w-[calc(100vw_-_20px)] small:max-h-[94dvh] small:rounded-xl'
       }
       aria-labelledby={titleId}
       onCancel={(e) => {
@@ -95,16 +96,16 @@ export function ProblemReader({ problem, onClose }: { problem: RecommendedProble
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="problem-window flex flex-col max-h-[min(88dvh,850px)] min-h-0 small:max-h-[94dvh]">
+      <div className="flex flex-col max-h-[min(88dvh,850px)] min-h-0 small:max-h-[94dvh]">
         <header
           className={
-            'problem-window-header flex justify-between items-start pt-5 pb-[15px] px-6 gap-3.5 ' +
-            '[border-bottom:1px_solid_#eae5f0] bg-[#faf7fe] shrink-0 ' +
+            'flex justify-between items-start pt-5 pb-[15px] px-6 gap-3.5 ' +
+            'border-b border-[#eae5f0] bg-[#faf7fe] shrink-0 ' +
             'teacher:bg-[#332940] teacher:border-[#4d405d] small:py-3 small:px-3.5'
           }
         >
           <div>
-            <span className={`scope-label ${scopeBadgeStyle}`}>題目 {problem.pid}</span>
+            <span className={scopeBadgeStyle}>題目 {problem.pid}</span>
             <h2 className="text-[22px] mt-2 leading-[1.35] wrap-anywhere small:text-[18px]" id={titleId}>
               {problem.problem_name || '題目 ' + problem.pid}
             </h2>
@@ -114,7 +115,7 @@ export function ProblemReader({ problem, onClose }: { problem: RecommendedProble
           </div>
           <button
             className={
-              'problem-close [border:1px_solid_#e5dced] grid place-items-center w-8.5 h-8.5 shrink-0 text-[24px] ' +
+              'border border-[#e5dced] grid place-items-center w-8.5 h-8.5 shrink-0 text-[24px] ' +
               'bg-white text-[#70558b] rounded-[9px] teacher:bg-[#40334f] teacher:border-[#655478] ' +
               'teacher:text-[#f1e6ff] small:w-11 small:h-11'
             }
@@ -122,32 +123,36 @@ export function ProblemReader({ problem, onClose }: { problem: RecommendedProble
             aria-label="關閉題目內容"
             onClick={onClose}
           >
-            <X size={18}/>
+            <X size={18} />
           </button>
         </header>
-        <div className="problem-window-body overflow-auto overscroll-contain pt-4.5 pb-6 px-6 min-h-0 small:py-3 small:px-3.5">
+        <div className="overflow-auto overscroll-contain pt-4.5 pb-6 px-6 min-h-0 small:py-3 small:px-3.5">
           {sections.length ? (
             sections.map((section, i) => (
-              <section className="problem-section mt-0 mb-[17px] mx-0 min-w-0" key={i}>
-                <h3 className="text-[14px] text-[#73569b] mt-0 mb-2.5 mx-0 pl-[9px] [border-left:3px_solid_#ae91d5] teacher:text-[#d3bbf8]">
+              <section className={problemSectionStyle} key={i}>
+                <h3 className="text-[14px] text-[#73569b] mt-0 mb-2.5 mx-0 pl-[9px] border-l-3 border-[#ae91d5] teacher:text-[#d3bbf8]">
                   {section.title}
                 </h3>
                 {section.kind === 'example' ? (
                   <pre
                     className={
-                      'problem-example bg-[#f4f0f9] text-[#493960] [border:1px_solid_#e6dff0] py-3 px-3.5 rounded-[8px] ' +
-                      '[font:13px/1.7_ui-monospace,Consolas,monospace] whitespace-pre-wrap wrap-anywhere m-0 ' +
+                      'bg-[#f4f0f9] text-[#493960] border border-[#e6dff0] py-3 px-3.5 rounded-lg ' +
+                      'text-[13px] leading-[1.7] font-[family-name:ui-monospace,Consolas,monospace] whitespace-pre-wrap wrap-anywhere m-0 ' +
                       'teacher:bg-[#211a2f] teacher:text-[#e4d6fa] teacher:border-[#544368]'
                     }
                   >
                     {section.body || '（此摘錄未包含範例內容）'}
                   </pre>
                 ) : (
-                  <div className="problem-paragraphs grid gap-2">
+                  <div className="grid gap-2">
                     {splitQuestionParagraphs(section.body).map((block, j) => (
                       <p
                         className={
-                          problemTextStyle + ' ' + (block.kind === 'number' ? 'problem-numbered' : '')
+                          problemTextStyle +
+                          ' ' +
+                          (block.kind === 'number'
+                            ? 'pl-3 border-l-2 border-[#e7dff1] ml-[7px]! teacher:border-[#6c5588]'
+                            : '')
                         }
                         key={j}
                       >
@@ -159,30 +164,30 @@ export function ProblemReader({ problem, onClose }: { problem: RecommendedProble
               </section>
             ))
           ) : (
-            <section className="problem-section mt-0 mb-[17px] mx-0 min-w-0">
+            <section className={problemSectionStyle}>
               <p className={problemTextStyle}>現有資料未提供可顯示的題目敘述。</p>
             </section>
           )}
           {raw && (
-            <details className="problem-original [border:1px_solid_#e8e1f0] rounded-[8px] p-2.5 mt-2.5 teacher:border-[#554363]">
+            <details className="border border-[#e8e1f0] rounded-lg p-2.5 mt-2.5 teacher:border-[#554363]">
               <summary className="cursor-pointer text-[#725c98] text-[12px] font-[650] teacher:text-[#d3bbf8]">
                 查看未重新排版的原始摘錄
               </summary>
-              <p className="text-[14px] leading-[1.8] m-0 whitespace-pre-wrap wrap-anywhere mt-2.5">{raw}</p>
+              <p className={problemTextStyle + ' mt-2.5'}>{raw}</p>
             </details>
           )}
         </div>
         <footer
           className={
-            'problem-window-footer flex justify-between items-center gap-3 py-3 px-6 ' +
-            '[border-top:1px_solid_#eae5f0] bg-[#faf7fe] shrink-0 ' +
+            'flex justify-between items-center gap-3 py-3 px-6 ' +
+            'border-t border-[#eae5f0] bg-[#faf7fe] shrink-0 ' +
             'teacher:bg-[#332940] teacher:border-[#4d405d] small:py-3 small:px-3.5'
           }
         >
           <small className="text-[11px] leading-[1.5] text-[#766a84] teacher:text-[#c7bbd5] small:text-[10px]">
             既有資料摘錄最多 1,200 字，原始換行已被合併；依可辨識標記重新排版，內容可能未完整收錄。
           </small>
-          <button type="button" className={`outline-button ${outlineButtonStyle}`} onClick={onClose}>
+          <button type="button" className={outlineButtonStyle} onClick={onClose}>
             關閉
           </button>
         </footer>
