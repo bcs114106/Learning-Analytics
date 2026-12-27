@@ -4,8 +4,6 @@
 @import 'tailwindcss/utilities.css' layer(utilities) source('./');
 
 @import './styles/base.css' layer(base);
-@import './styles/shared.css';
-@import './styles/workspace.css';
 
 @theme {
   --color-night-bg: #171421;
@@ -43,5 +41,47 @@
     .theme-dark & {
       @slot;
     }
+  }
+}
+
+@custom-variant handset (@media screen and (max-width: 650px));
+@custom-variant short-screen (@media screen and (max-height: 560px));
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+}
+
+/* Inclusive workspace widths account for the resizable assistant. */
+@custom-variant workspace-md (@container (max-width: 875px));
+@custom-variant workspace-sm (@container (max-width: 680px));
+@custom-variant workspace-xs (@container (max-width: 490px));
+@custom-variant workspace-xxs (@container (max-width: 345px));
+@custom-variant metric-range (@container (min-width: 500px) and (max-width: 875px));
+
+@media screen {
+  .workspace-theme {
+    --nav-height: 64px;
+    --panel: clamp(300px, var(--panel-width), min(680px, 46vw));
+    --chart-grid: #eae4f1;
+    --chart-axis: #77698a;
+    --chart-tooltip: white;
+  }
+  .theme-dark {
+    --bar-color: #b29ade;
+    --chart-grid: #514261;
+    --chart-axis: #cbbcdf;
+    --chart-tooltip: #30273f;
+  }
+  button svg {
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+  .recharts-default-tooltip {
+    background: var(--chart-tooltip) !important;
+    border: 1px solid var(--chart-grid) !important;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+  .recharts-tooltip-item {
+    color: inherit !important;
   }
 }

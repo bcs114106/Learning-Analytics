@@ -1,5 +1,8 @@
 import {
   emptyMessageStyle,
+  tableScrollStyle,
+  panelBaseStyle,
+  panelTitleStyle,
   panelHeadingStyle,
   panelDescriptionStyle,
   outlineButtonStyle,
@@ -25,20 +28,10 @@ export function Courses({
       (c.course_name ?? '').toLowerCase().includes(search.trim().toLowerCase()),
   )
   return (
-    <section
-      className={
-        'panel bg-white [border:1px_solid_#ebe8f1] rounded-[15px] p-6 ' +
-        '[box-shadow:0_3px_12px_#3d305006] min-w-0 compact:p-[17px] ' +
-        'tablet:p-[17px] tablet:max-w-full phone:p-3.5 phone:rounded-[13px] ' +
-        'teacher:bg-night-panel teacher:border-night-border teacher:[box-shadow:0_3px_12px_#100b2114] ' +
-        'desktop:py-[13px] desktop:px-[15px] desktop:rounded-[11px]'
-      }
-    >
-      <div className={`panel-heading ${panelHeadingStyle}`}>
+    <section className={panelBaseStyle}>
+      <div className={panelHeadingStyle}>
         <div className="min-w-0">
-          <h2 className="tablet:text-[16px] desktop:text-[15px]">
-            {role === 'teacher' ? '課程清單' : '我的修課資料'}
-          </h2>
+          <h2 className={panelTitleStyle}>{role === 'teacher' ? '課程清單' : '我的修課資料'}</h2>
           <p className={panelDescriptionStyle}>
             {role === 'teacher' ? '依正式 OOP 課程篩選' : '目前個人檢視所屬課程'}
           </p>
@@ -52,7 +45,7 @@ export function Courses({
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      <div className="table-scroll">
+      <div className={tableScrollStyle}>
         <table>
           <thead>
             <tr>
@@ -70,7 +63,7 @@ export function Courses({
                 <td>{role === 'teacher' ? fmt(c.student_count) : studentId}</td>
                 <td>
                   <button
-                    className={`text-button ${outlineButtonStyle}`}
+                    className={outlineButtonStyle}
                     onClick={() => {
                       changeCourse(String(c.unit_id))
                       selectPage('overview')
@@ -85,7 +78,7 @@ export function Courses({
         </table>
       </div>
       {!courseRequest.loading && !filteredCourses.length && (
-        <p className={`empty ${emptyMessageStyle}`}>沒有符合的課程。</p>
+        <p className={emptyMessageStyle}>沒有符合的課程。</p>
       )}
     </section>
   )

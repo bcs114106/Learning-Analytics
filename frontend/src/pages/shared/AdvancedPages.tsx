@@ -5,10 +5,13 @@ import { ArrowUpRight } from 'lucide-react'
 import {
   scopeBadgeStyle,
   barTrackStyle,
+  primaryButtonStyle,
+  fieldStyle,
   metricCardStyle,
   metricValueStyle,
   metricDetailStyle,
   emptyMessageStyle,
+  boundedTableStyle,
   outlineButtonStyle,
   mutedTextStyle,
   metricGridStyle,
@@ -22,17 +25,19 @@ import { getContext, askAssistant } from '@/api/aiAgentApi'
 import { localAnswer } from '@/features/ai-assistant/localAnswer'
 import { ProblemReader, type RecommendedProblem } from '@/components/common/ProblemReader'
 
-const candidateRowStyle =
-  'grid grid-cols-[58px_minmax(50px,1fr)_70px] gap-2.5 items-center my-[9px] mx-0 text-[12px]'
+const rowBase = 'grid gap-2.5 items-center my-[9px] mx-0 text-[12px] '
+const candidateRowStyle = rowBase + 'grid-cols-[58px_minmax(50px,1fr)_70px]'
+const reportRowStyle =
+  rowBase +
+  'grid-cols-[minmax(110px,1fr)_minmax(60px,2fr)_65px] tablet:grid-cols-[minmax(65px,1fr)_minmax(35px,1.3fr)_minmax(42px,52px)] [&_span]:truncate'
 const scatterAxisStyle = 'text-[12px] text-[#777] teacher:text-[#c7b9db]'
-const recommendationTextStyle =
-  'text-[13px] text-[#67616e] my-2.5 mx-0 wrap-anywhere ' +
-  'teacher:text-[#c7b9d8] desktop:my-[5px] desktop:mx-0'
+const recommendationTextStyle = 'text-[12px] text-[#67616e] m-0 wrap-anywhere teacher:text-[#c7b9d8]'
+const metricCaptionStyle = 'teacher:text-[#cfc2df] teacher:text-[13px]'
 const factCardStyle =
-  'flex-[1_1_82px] flex flex-col gap-[5px] bg-[#f0eaf8] rounded-[7px] p-2 min-w-0 ' + 'teacher:bg-[#382b4b]'
+  'grow basis-20.5 flex flex-col gap-[5px] bg-[#f0eaf8] rounded-[7px] p-2 min-w-0 ' + 'teacher:bg-[#382b4b]'
 const factLabelStyle = 'text-[11px] text-[#77698a] leading-[1.35] teacher:text-[#c5b6d7]'
 const factValueStyle = 'text-[17px] text-[#594675] tabular-nums teacher:text-[#eadcff]'
-const reportButtonStyle = outlineButtonStyle + ' tablet:flex-[1_1_130px]'
+const reportButtonStyle = outlineButtonStyle + ' tablet:grow tablet:basis-[130px]'
 
 export type AdvancedFeature = 'clustering' | 'diagnosis' | 'recommendation' | 'report'
 const n = (v: any) => (v == null ? '—' : Number(v).toLocaleString('zh-TW', { maximumFractionDigits: 2 }))
@@ -50,7 +55,7 @@ function fmt(k: string, v: any) {
 }
 function Table({ headers, rows }: { headers: string[]; rows: any[][] }) {
   return (
-    <div className="table-scroll bounded-table">
+    <div className={boundedTableStyle}>
       <table>
         <thead>
           <tr>
@@ -69,7 +74,7 @@ function Table({ headers, rows }: { headers: string[]; rows: any[][] }) {
           ))}
         </tbody>
       </table>
-      {!rows.length && <p className={`empty ${emptyMessageStyle}`}>目前沒有符合條件的紀錄。</p>}
+      {!rows.length && <p className={emptyMessageStyle}>目前沒有符合條件的紀錄。</p>}
     </div>
   )
 }
@@ -80,21 +85,19 @@ function Cluster({ d, role }: { d: any; role: Scope['role'] }) {
   const groups = c.groups as any[]
   return (
     <>
-      <div className={`metrics ${metricGridStyle}`}>
-        <article className={`metric lavender ${metricCardStyle}`}>
-          <span className="teacher:text-[#cfc2df] teacher:text-[13px]">納入分群樣本</span>
+      <div className={metricGridStyle}>
+        <article className={metricCardStyle('lavender')}>
+          <span className={metricCaptionStyle}>納入分群樣本</span>
           <strong className={metricValueStyle}>{n(c.sample_count)}</strong>
           <small className={metricDetailStyle}>有作答及明確評測的修課紀錄</small>
         </article>
-        <article className={`metric rose ${metricCardStyle}`}>
-          <span className="teacher:text-[#cfc2df] teacher:text-[13px]">最佳 K</span>
+        <article className={metricCardStyle('rose')}>
+          <span className={metricCaptionStyle}>最佳 K</span>
           <strong className={metricValueStyle}>{n(c.selected_k)}</strong>
           <small className={metricDetailStyle}>依候選 K 的 Silhouette 最大值選擇</small>
         </article>
-        <article className={`metric sand ${metricCardStyle}`}>
-          <span className="teacher:text-[#cfc2df] teacher:text-[13px]">
-            {role === 'student' ? '個人所屬群組' : '未納入有效分群'}
-          </span>
+        <article className={metricCardStyle('sand')}>
+          <span className={metricCaptionStyle}>{role === 'student' ? '個人所屬群組' : '未納入有效分群'}</span>
           <strong className={metricValueStyle}>
             {role === 'student' ? c.personal_group : n(d.features.length - c.sample_count)}
           </strong>
@@ -109,26 +112,23 @@ function Cluster({ d, role }: { d: any; role: Scope['role'] }) {
       >
         <div
           className={
-            'cluster-groups grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3 ' +
+            'workspace-sm:grid-cols-1 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3 ' +
             'tablet:grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))] ' +
             'phone:grid-cols-1 phone:gap-3'
           }
         >
           {groups.map((g, i) => (
             <div
-              className="cluster-card bg-[#f8f7fb] [border:1px_solid_#e9e4f2] rounded-[14px] p-4 min-w-0 teacher:bg-[#2d243c] teacher:border-[#473953]"
+              className="bg-[#f8f7fb] border border-[#e9e4f2] rounded-[14px] p-4 min-w-0 teacher:bg-[#2d243c] teacher:border-[#473953]"
               key={g.group}
             >
               <h3 className="text-[14px] mt-0 mb-3 mx-0 teacher:text-[#e4d5fa]">
-                <i
-                  className="inline-block w-2.5 h-2.5 rounded-[50%] mr-2"
-                  style={{ background: colors[i] }}
-                />
+                <i className="inline-block w-2.5 h-2.5 rounded-full mr-2" style={{ background: colors[i] }} />
                 {g.group} · {g.count} 人次
               </h3>
               {keys.map(([k, label]) => (
                 <div
-                  className="split-row flex justify-between text-[#625c6c] py-1.5 px-0 text-[12px] teacher:text-[#c8b9db]"
+                  className="flex justify-between text-[#625c6c] py-1.5 px-0 text-[12px] teacher:text-[#c8b9db]"
                   key={k}
                 >
                   <span>{label}</span>
@@ -138,10 +138,10 @@ function Cluster({ d, role }: { d: any; role: Scope['role'] }) {
             </div>
           ))}
         </div>
-        {!groups.length && <p className={`empty ${emptyMessageStyle}`}>有效樣本或差異不足，暫無分群結果。</p>}
+        {!groups.length && <p className={emptyMessageStyle}>有效樣本或差異不足，暫無分群結果。</p>}
       </Panel>
       <Panel title="K 值評估" desc="SSE 越低代表群內距離越小；Silhouette 越接近 1，群組區隔越清楚。">
-        <div className="k-charts grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5 mb-5 phone:grid-cols-1 phone:gap-3">
+        <div className="workspace-sm:grid-cols-1 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5 mb-5 phone:grid-cols-1 phone:gap-3">
           {[
             ['inertia', 'Elbow · SSE'],
             ['silhouette', 'Silhouette'],
@@ -151,9 +151,9 @@ function Cluster({ d, role }: { d: any; role: Scope['role'] }) {
               {c.candidates
                 .filter((r: any) => r[key] != null)
                 .map((r: any) => (
-                  <div className={`k-row ${candidateRowStyle}`} key={r.k}>
+                  <div className={candidateRowStyle} key={r.k}>
                     <span>K={r.k}</span>
-                    <div className={`bar-track ${barTrackStyle}`}>
+                    <div className={barTrackStyle}>
                       <RateFill
                         value={Math.max(
                           0,
@@ -180,8 +180,8 @@ function Cluster({ d, role }: { d: any; role: Scope['role'] }) {
       {role === 'teacher' && (
         <>
           <Panel title="學習行為分布" desc="橫軸作答率、縱軸完成率，每個點代表一筆修課紀錄。">
-            <div className="scatter max-w-[800px] my-0 mx-auto text-center">
-              <span className={`scatter-y ${scatterAxisStyle}`}>完成率</span>
+            <div className="max-w-[800px] my-0 mx-auto text-center">
+              <span className={scatterAxisStyle}>完成率</span>
               <Distribution
                 title="學生作答率與完成率散布圖"
                 points={d.features
@@ -204,20 +204,11 @@ function Cluster({ d, role }: { d: any; role: Scope['role'] }) {
                     }
                   })}
               />
-              <span className={`scatter-x ${scatterAxisStyle}`}>作答率</span>
+              <span className={scatterAxisStyle}>作答率</span>
             </div>
           </Panel>
           <Panel title="群組學生名單">
-            <select
-              className={
-                '[border:1px_solid_#ded9e5] rounded-[9px] py-2.5 px-3 bg-white text-[#2b2635] ' +
-                '[font-family:inherit] max-w-full tablet:text-[16px] tablet:max-w-full ' +
-                'teacher:bg-night-field teacher:text-night-text teacher:border-[#534363] teacher:[color-scheme:dark] ' +
-                'desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px]'
-              }
-              value={group}
-              onChange={(e) => setGroup(e.target.value)}
-            >
+            <select className={fieldStyle} value={group} onChange={(e) => setGroup(e.target.value)}>
               <option value="">全部群組</option>
               {[...new Set(c.assignments.map((r: any) => String(r.group)))].map((g) => (
                 <option key={String(g)} value={String(g)}>
@@ -272,7 +263,7 @@ function Diagnose({ d, role }: { d: any; role: Scope['role'] }) {
   return (
     <>
       <Panel title="診斷條件" desc="可即時調整門檻；結果為課程學習提醒，須依資料涵蓋期間判讀。">
-        <div className="thresholds grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3.5 mb-4 tablet:grid-cols-2 tablet:gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3.5 mb-4 tablet:grid-cols-2 tablet:gap-3">
           {(
             [
               ['completion', '完成率低於（%）', 100],
@@ -287,12 +278,7 @@ function Diagnose({ d, role }: { d: any; role: Scope['role'] }) {
             >
               {label}
               <input
-                className={
-                  'desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px] ' +
-                  '[border:1px_solid_#ded9e5] rounded-[9px] py-2.5 px-3 bg-white text-[#2b2635] ' +
-                  '[font-family:inherit] max-w-full tablet:text-[16px] tablet:max-w-full tablet:w-full tablet:min-w-0 ' +
-                  'teacher:bg-night-field teacher:text-night-text teacher:border-[#534363] teacher:[color-scheme:dark]'
-                }
+                className={fieldStyle + ' tablet:w-full tablet:min-w-0'}
                 type="number"
                 min={k === 'repeat' ? 1 : 0}
                 max={max}
@@ -308,24 +294,22 @@ function Diagnose({ d, role }: { d: any; role: Scope['role'] }) {
           ))}
         </div>
         <button
-          className={`outline-button ${outlineButtonStyle}`}
+          className={outlineButtonStyle}
           onClick={() => setLimits({ completion: 40, error: 50, active: 3, repeat: 3 })}
         >
           恢復預設
         </button>
-        <p className={`muted ${mutedTextStyle}`}>
+        <p className={mutedTextStyle}>
           錯誤率須至少 5 筆明確評測；反覆失敗指同題明確失敗至少 3 次且尚未通過。
         </p>
       </Panel>
-      <div className={`metrics ${metricGridStyle}`}>
-        <article className={`metric lavender ${metricCardStyle}`}>
-          <span className="teacher:text-[#cfc2df] teacher:text-[13px]">分析修課紀錄</span>
+      <div className={metricGridStyle}>
+        <article className={metricCardStyle('lavender')}>
+          <span className={metricCaptionStyle}>分析修課紀錄</span>
           <strong className={metricValueStyle}>{d.features.length}</strong>
         </article>
-        <article className={`metric rose ${metricCardStyle}`}>
-          <span className="teacher:text-[#cfc2df] teacher:text-[13px]">
-            {role === 'teacher' ? '需關注人次' : '需改善項目'}
-          </span>
+        <article className={metricCardStyle('rose')}>
+          <span className={metricCaptionStyle}>{role === 'teacher' ? '需關注人次' : '需改善項目'}</span>
           <strong className={metricValueStyle}>
             {role === 'teacher' ? rows.length : rows[0]?.flags.length || 0}
           </strong>
@@ -335,10 +319,7 @@ function Diagnose({ d, role }: { d: any; role: Scope['role'] }) {
         {role === 'student' ? (
           rows.length ? (
             rows[0].flags.map((f: string) => (
-              <div
-                className="advice py-3.5 px-4 rounded-[12px] bg-[#f6f3fb] my-2.5 mx-0 teacher:bg-[#352846]"
-                key={f}
-              >
+              <div className="py-3.5 px-4 rounded-xl bg-[#f6f3fb] my-2.5 mx-0 teacher:bg-[#352846]" key={f}>
                 <b className="text-[14px]">{f}</b>
                 <p className="my-1.5 mx-0 text-[#686273] text-[13px] teacher:text-[#c7b9d8]">{advice[f]}</p>
               </div>
@@ -376,27 +357,27 @@ function Recs({ d, role }: { d: any; role: Scope['role'] }) {
           : '依至少五名學生有明確評測的題目，按期間通過率排序。'
       }
     >
-      <div className="recommendation-grid grid grid-cols-[repeat(auto-fit,minmax(min(100%,350px),1fr))] gap-[12px] small:grid-cols-[1fr]">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,350px),1fr))] gap-3 small:grid-cols-[1fr]">
         {recommendations.map((r, i) => (
           <article
             className={
-              'rec-card compact-rec-card [border:1px_solid_#e8e4ee] rounded-[12px] p-3.5 flex flex-col min-w-0 m-0 ' +
+              'print:break-inside-avoid border border-[#e8e4ee] rounded-xl p-3.5 flex flex-col min-w-0 m-0 ' +
               'gap-[9px] bg-[#fbf9fe] teacher:border-[#514363] teacher:bg-[#2b233b] ' +
               'small:gap-2'
             }
             key={r.unit_id + ':' + r.pid}
           >
-            <div className="rec-header flex items-center gap-2.5 justify-between tablet:flex-wrap tablet:items-start">
-              <div className="flex items-center gap-2.5 justify-between tablet:min-w-0 tablet:justify-start">
-                <span className="rec-index inline-grid place-items-center w-[27px] h-[27px] bg-[#eee8f7] text-[#7560a0] rounded-[9px] shrink-0 teacher:bg-[#493660] teacher:text-[#e1cbff]">
+            <div className="flex items-start gap-2 justify-between tablet:flex-wrap">
+              <div className="flex items-start gap-2.5 min-w-0 justify-start">
+                <span className="inline-grid place-items-center w-[27px] h-[27px] bg-[#eee8f7] text-[#7560a0] rounded-[9px] shrink-0 teacher:bg-[#493660] teacher:text-[#e1cbff]">
                   {i + 1}
                 </span>
-                <b className="wrap-anywhere">{r.problem_name || '題目 ' + r.pid}</b>
+                <b className="wrap-anywhere text-[15px] leading-[1.4]">{r.problem_name || '題目 ' + r.pid}</b>
               </div>
-              <span className={`scope-label ${scopeBadgeStyle}`}>題目 {r.pid}</span>
+              <span className={`${scopeBadgeStyle} text-[10px]! shrink-0`}>題目 {r.pid}</span>
             </div>
-            <p className={`rec-chapter ${recommendationTextStyle}`}>{r.chapter || '章節資料'}</p>
-            <div className="rec-facts flex gap-1.5 flex-wrap">
+            <p className={`leading-normal ${recommendationTextStyle}`}>{r.chapter || '章節資料'}</p>
+            <div className="flex gap-1.5 flex-wrap">
               <div className={factCardStyle}>
                 <span className={factLabelStyle}>期間通過率</span>
                 <strong className={factValueStyle}>{pc(r.pass_rate)}</strong>
@@ -414,13 +395,11 @@ function Recs({ d, role }: { d: any; role: Scope['role'] }) {
                 </div>
               )}
             </div>
-            <p className={`rec-reason ${recommendationTextStyle}`}>{r.reason}</p>
+            <p className={`leading-[1.6] flex-1 ${recommendationTextStyle}`}>{r.reason}</p>
             <button
               className={
-                'outline-button rec-open text-[13px] [border:1px_solid_#e5ddee] bg-white text-[#765e9f] rounded-[8px] ' +
-                'py-2 px-[13px] font-[650] flex items-center justify-between text-left gap-1.5 w-full mt-auto ' +
-                'hover:bg-[#f1ebf8] tablet:min-h-11 teacher:bg-[#2c243c] teacher:border-[#58466e] teacher:text-[#d7c3fb] ' +
-                'teacher:hover:bg-[#44345c] teacher:hover:text-white'
+                outlineButtonStyle +
+                ' print:hidden! flex items-center justify-between text-left gap-1.5 w-full mt-auto'
               }
               type="button"
               onClick={() => setSelectedId(r.unit_id + ':' + r.pid)}
@@ -430,7 +409,7 @@ function Recs({ d, role }: { d: any; role: Scope['role'] }) {
           </article>
         ))}
       </div>
-      {!recommendations.length && <p className={`empty ${emptyMessageStyle}`}>沒有符合推薦條件的題目。</p>}
+      {!recommendations.length && <p className={emptyMessageStyle}>沒有符合推薦條件的題目。</p>}
       {selected && <ProblemReader problem={selected} onClose={() => setSelectedId('')} />}
     </Panel>
   )
@@ -514,21 +493,15 @@ function Report({ scope, d }: { scope: Scope; d: any }) {
   }
   return (
     <>
-      <div className="report-actions flex gap-[9px] flex-wrap mt-0 mb-4.5 mx-0 tablet:gap-2">
-        <button className={`outline-button ${reportButtonStyle}`} onClick={download}>
+      <div className="print:hidden! flex gap-[9px] flex-wrap mt-0 mb-4.5 mx-0 tablet:gap-2">
+        <button className={reportButtonStyle} onClick={download}>
           下載 HTML 報告
         </button>
-        <button className={`outline-button ${reportButtonStyle}`} onClick={() => window.print()}>
+        <button className={reportButtonStyle} onClick={() => window.print()}>
           列印／另存 PDF
         </button>
         <button
-          className={
-            'primary-button bg-lavender text-white [border:0] rounded-[10px] py-[11px] px-3.5 ' +
-            '[font-family:inherit] text-[13px] cursor-pointer ' +
-            'hover:bg-[#66518f] disabled:opacity-50 disabled:[cursor:default] ' +
-            'tablet:min-h-11 tablet:flex-[1_1_130px] teacher:bg-[#765aa9] teacher:text-white ' +
-            'teacher:hover:bg-[#a48ad7] teacher:hover:text-[#20182e]'
-          }
+          className={primaryButtonStyle + ' tablet:grow tablet:basis-[130px]'}
           disabled={busy}
           onClick={async () => {
             setBusy(true)
@@ -543,7 +516,7 @@ function Report({ scope, d }: { scope: Scope; d: any }) {
           {busy ? '產生中…' : '產生 AI 摘要'}
         </button>
       </div>
-      <div className="report-print">
+      <div>
         <Panel
           title={title}
           desc={
@@ -552,10 +525,10 @@ function Report({ scope, d }: { scope: Scope; d: any }) {
               : '全部 OOP 課程'
           }
         >
-          <div className="report-grid grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3 compact:grid-cols-[repeat(2,1fr)] tablet:grid-cols-2 desktop:gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3 compact:grid-cols-[repeat(2,1fr)] tablet:grid-cols-2 desktop:gap-2">
             {vals.map(([k, v]) => (
               <div
-                className="bg-[#f5f1fa] rounded-[12px] p-[15px] flex flex-col gap-2 min-w-0 phone:p-3 teacher:bg-[#372b49]"
+                className="bg-[#f5f1fa] rounded-xl p-[15px] flex flex-col gap-2 min-w-0 phone:p-3 teacher:bg-[#372b49]"
                 key={k}
               >
                 <span className="text-[12px] text-[#716781] teacher:text-[#c7b9d8]">{k}</span>
@@ -565,11 +538,11 @@ function Report({ scope, d }: { scope: Scope; d: any }) {
           </div>
         </Panel>
         <Panel title="章節完成情況">
-          <div className="report-chart mb-4.5">
+          <div className="mb-4.5">
             {ctx.participation.chapters.slice(0, 10).map((r: any, i: number) => (
-              <div className={`k-row ${candidateRowStyle}`} key={i}>
+              <div className={reportRowStyle} key={i}>
                 <span>{r.chapter_name}</span>
-                <div className={`bar-track ${barTrackStyle}`}>
+                <div className={barTrackStyle}>
                   <RateFill value={r.completion_rate || 0} />
                 </div>
                 <b className="text-right tabular-nums">{pc(r.completion_rate)}</b>
@@ -587,7 +560,7 @@ function Report({ scope, d }: { scope: Scope; d: any }) {
           />
         </Panel>
         <Panel title="診斷及改善建議">
-          <p className="assistant-text whitespace-pre-wrap leading-[1.8]">{advice}</p>
+          <p className="whitespace-pre-wrap leading-[1.8]">{advice}</p>
         </Panel>
         <Recs d={d} role={scope.role} />
       </div>
@@ -618,7 +591,7 @@ export function AdvancedPage({ feature, ...scope }: { feature: AdvancedFeature }
   if (error) return <Panel title={error} desc="請確認已產生完整分析資料。" />
   if (!d)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
+      <section className={choicePanelStyle}>
         <h2>載入分析結果中…</h2>
       </section>
     )

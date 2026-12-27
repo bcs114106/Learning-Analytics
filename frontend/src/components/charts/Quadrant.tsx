@@ -19,12 +19,10 @@ export function Quadrant({ problems, minSample }: { problems: DifficultyRow[]; m
   )
   const medX = median(rows.map((p) => p.first_pass_rate!))
   const medY = median(rows.map((p) => p.median_repeat_submissions!))
-  if (!rows.length) return <p className={`empty ${emptyMessageStyle}`}>符合樣本門檻的題目不足。</p>
+  if (!rows.length) return <p className={emptyMessageStyle}>符合樣本門檻的題目不足。</p>
   return (
-    <div className="quadrant pt-1 pb-0 px-2">
-      <div className="quadrant-axis-y text-[12px] text-[#776a86] mb-2.5 teacher:text-[#c7b9db]">
-        重試次數中位數
-      </div>
+    <div className="pt-1 pb-0 px-2">
+      <div className="text-[12px] text-[#776a86] mb-2.5 teacher:text-[#c7b9db]">重試次數中位數</div>
       <Distribution
         title="首次通過率與重試次數中位數四象限散布圖"
         median={[medX, medY]}
@@ -41,14 +39,9 @@ export function Quadrant({ problems, minSample }: { problems: DifficultyRow[]; m
         }))}
       />
       <div className="text-center text-[12px]">首次通過率</div>
-      <div className="quadrant-legend flex items-center gap-[15px] flex-wrap text-[12px] text-[#81788d] mt-5 tablet:flex-wrap tablet:text-[11px] teacher:text-[#c7b9db]">
+      <div className="flex items-center gap-[15px] flex-wrap text-[12px] text-[#81788d] mt-5 tablet:flex-wrap tablet:text-[11px] teacher:text-[#c7b9db]">
         <span>
-          <i
-            className={
-              'legend-dot focus w-[9px] h-[9px] inline-block rounded-[50%] mr-[5px] bg-[#a98fce] ' +
-              '[&.focus]:bg-[#da88a0] teacher:[&.focus]:bg-[#eea4c4] teacher:[&.focus]:opacity-90 teacher:bg-[#bda5f1]'
-            }
-          />
+          <i className="size-[9px] inline-block rounded-full mr-[5px] bg-[#da88a0] teacher:bg-[#eea4c4] teacher:opacity-90" />
           低首次通過率、高重試次數
         </span>
         <span>

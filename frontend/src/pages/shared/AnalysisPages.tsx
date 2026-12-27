@@ -4,13 +4,17 @@ import { usePageState } from '@/context/usePageState'
 import { ListFilter } from 'lucide-react'
 import {
   emptyMessageStyle,
+  boundedTableStyle,
+  tableScrollStyle,
   analysisPanelStyle,
+  panelTitleStyle,
   panelHeadingStyle,
   panelDescriptionStyle,
   outlineButtonStyle,
-  noticeStyle,
+  errorMessageStyle,
   metricGridStyle,
   choicePanelStyle,
+  rateCellStyle,
   tinyTrackStyle,
   choiceIconStyle,
   toolSelectStyle,
@@ -77,8 +81,8 @@ const mean = (v: number | null | undefined) => (v == null ? '—' : v.toFixed(2)
 
 function RateBar({ value }: { value: number | null }) {
   return (
-    <div className="rate-cell flex items-center gap-[8px] min-w-[108px] compact:min-w-[85px] whitespace-nowrap text-[12px] tabular-nums">
-      <div className={`tiny-track ${tinyTrackStyle}`}>
+    <div className={rateCellStyle}>
+      <div className={tinyTrackStyle}>
         <RateFill value={Math.max(0, Math.min(100, value ?? 0))} />
       </div>
       <span>{rate(value)}</span>
@@ -110,23 +114,25 @@ export function ParticipationPage({
     if (filter === 'not_submitted' && (!row.required || row.attempted > 0)) return false
     const needle = search.trim().toLowerCase()
     return (
-      !needle || String(row.student_id).includes(needle) || courseName(row.course_name).toLowerCase().includes(needle)
+      !needle ||
+      String(row.student_id).includes(needle) ||
+      courseName(row.course_name).toLowerCase().includes(needle)
     )
   })
   if (!permitted)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
-        <div className={`choose-icon ${choiceIconStyle}`}>
+      <section className={choicePanelStyle}>
+        <div className={choiceIconStyle}>
           <ListFilter size={22} />
         </div>
         <h2>請選擇課程及學生 ID</h2>
         <p className={emptyMessageStyle}>選擇後可查看個人完成進度。</p>
       </section>
     )
-  if (request.error) return <div className={`notice error ${noticeStyle}`}>{request.error}</div>
+  if (request.error) return <div className={errorMessageStyle}>{request.error}</div>
   if (request.loading || !data)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
+      <section className={choicePanelStyle}>
         <h2>正在載入課程參與結果</h2>
         <p className={emptyMessageStyle}>讀取已計算的課程分析資料。</p>
       </section>
@@ -134,7 +140,7 @@ export function ParticipationPage({
 
   return (
     <>
-      <section className={`metrics ${metricGridStyle}`}>
+      <section className={metricGridStyle}>
         {role === 'teacher' ? (
           <>
             <Metric
@@ -210,16 +216,16 @@ export function ParticipationPage({
           </>
         )}
       </section>
-      <section className={`panel analysis-panel ${analysisPanelStyle}`}>
-        <div className={`panel-heading ${panelHeadingStyle}`}>
+      <section className={analysisPanelStyle}>
+        <div className={panelHeadingStyle}>
           <div className="min-w-0">
-            <h2 className="tablet:text-[16px] desktop:text-[15px]">章節參考進度</h2>
+            <h2 className={panelTitleStyle}>章節參考進度</h2>
             <p className={panelDescriptionStyle}>
               {role === 'teacher' ? '依每章應作答的學生題目組合計算' : '依每章納入題目計算個人進度'}
             </p>
           </div>
         </div>
-        <div className="table-scroll bounded-table">
+        <div className={boundedTableStyle}>
           <table>
             <thead>
               <tr>
@@ -248,17 +254,17 @@ export function ParticipationPage({
               ))}
             </tbody>
           </table>
-          {!data.chapters.length && <p className={`empty ${emptyMessageStyle}`}>此範圍沒有可分析的章節。</p>}
+          {!data.chapters.length && <p className={emptyMessageStyle}>此範圍沒有可分析的章節。</p>}
         </div>
       </section>
       {role === 'teacher' && (
-        <section className={`panel analysis-panel ${analysisPanelStyle}`}>
-          <div className={`panel-heading ${panelHeadingStyle}`}>
+        <section className={analysisPanelStyle}>
+          <div className={panelHeadingStyle}>
             <div className="min-w-0">
-              <h2 className="tablet:text-[16px] desktop:text-[15px]">修課與完成情況</h2>
+              <h2 className={panelTitleStyle}>修課與完成情況</h2>
               <p className={panelDescriptionStyle}>依完成率由低至高排列</p>
             </div>
-            <div className="tool-row flex gap-[9px] items-center flex-wrap min-w-0 compact:w-full tablet:w-full tablet:flex tablet:flex-wrap tablet:gap-[9px]">
+            <div className="flex gap-[9px] items-center flex-wrap min-w-0 compact:w-full tablet:w-full tablet:flex tablet:flex-wrap tablet:gap-[9px]">
               <select
                 className={toolSelectStyle}
                 value={filter}
@@ -272,10 +278,7 @@ export function ParticipationPage({
                 <option value="all">全部修課關聯</option>
               </select>
               <input
-                className={
-                  'max-w-full min-w-0 tablet:w-full tablet:min-h-11 tablet:flex-[1_1_100%] tablet:min-w-0 ' +
-                  'desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px]'
-                }
+                className={panelSearchStyle + ' tablet:grow tablet:basis-full'}
                 aria-label="搜尋學生 ID 或課程"
                 placeholder="搜尋學生 ID 或課程"
                 value={search}
@@ -286,7 +289,7 @@ export function ParticipationPage({
               />
             </div>
           </div>
-          <div className="table-scroll">
+          <div className={tableScrollStyle}>
             <table>
               <thead>
                 <tr>
@@ -316,23 +319,20 @@ export function ParticipationPage({
               </tbody>
             </table>
           </div>
-          {!rows.length && <p className={`empty ${emptyMessageStyle}`}>沒有符合條件的修課紀錄。</p>}
-          <div className={`table-footer ${tableFooterStyle}`}>
+          {!rows.length && <p className={emptyMessageStyle}>沒有符合條件的修課紀錄。</p>}
+          <div className={tableFooterStyle}>
             <span>
               顯示 {Math.min(limit, rows.length)} / {rows.length} 筆
             </span>
             {limit < rows.length && (
-              <button
-                className={`outline-button ${outlineButtonStyle}`}
-                onClick={() => setLimit((v) => v + 50)}
-              >
+              <button className={outlineButtonStyle} onClick={() => setLimit((v) => v + 50)}>
                 顯示更多
               </button>
             )}
           </div>
         </section>
       )}
-      <div className={`analysis-note ${analysisNoteStyle}`}>
+      <div className={analysisNoteStyle}>
         參考進度依有效章節與有效題目配置計算，保留隱藏配置並排除章節 740。確認通過只計入
         All_Pass，功能通過另含 Functional:All_Pass 的複合結果。
       </div>
@@ -352,18 +352,18 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
   const data = request.data
   if (role === 'student' && !courseId)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
-        <div className={`choose-icon ${choiceIconStyle}`}>
+      <section className={choicePanelStyle}>
+        <div className={choiceIconStyle}>
           <ListFilter size={22} />
         </div>
         <h2>請選擇課程</h2>
         <p className={emptyMessageStyle}>查看課程整體的題目及章節難度。</p>
       </section>
     )
-  if (request.error) return <div className={`notice error ${noticeStyle}`}>{request.error}</div>
+  if (request.error) return <div className={errorMessageStyle}>{request.error}</div>
   if (request.loading || !data)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
+      <section className={choicePanelStyle}>
         <h2>正在載入題目難度</h2>
         <p className={emptyMessageStyle}>讀取已計算的題目難度資料。</p>
       </section>
@@ -386,7 +386,7 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
     <>
       <div
         className={
-          'section-heading flex items-center justify-between gap-2.5 mb-3 ' +
+          'flex items-center justify-between gap-2.5 mb-3 ' +
           'compact:items-start compact:flex-col phone:items-start phone:flex-col phone:gap-1 ' +
           'desktop:mb-2'
         }
@@ -396,7 +396,7 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
           課程整體表現
         </span>
       </div>
-      <section className={`metrics student-metrics ${studentMetricGridStyle}`}>
+      <section className={studentMetricGridStyle}>
         <Metric
           label="分析題目數"
           value={n(summary.problem_count)}
@@ -422,15 +422,15 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
           detail="每個有提交紀錄的學生題目組合"
         />
       </section>
-      <section className={`panel analysis-panel ${analysisPanelStyle}`}>
-        <div className={`panel-heading ${panelHeadingStyle}`}>
+      <section className={analysisPanelStyle}>
+        <div className={panelHeadingStyle}>
           <div className="min-w-0">
-            <h2 className="tablet:text-[16px] desktop:text-[15px]">難度四象限</h2>
+            <h2 className={panelTitleStyle}>難度四象限</h2>
             <p className={panelDescriptionStyle}>
               排除首次評測待確認或提交時間缺失的配置，依首次通過率及重試中位數劃分
             </p>
           </div>
-          <label className="inline-label flex items-center gap-[9px] flex-wrap text-[12px] text-[#756b85] whitespace-nowrap tablet:whitespace-normal teacher:text-[#c7badb]">
+          <label className="flex items-center gap-[9px] flex-wrap text-[12px] text-[#756b85] whitespace-nowrap tablet:whitespace-normal teacher:text-[#c7badb]">
             最低作答人數{' '}
             <select
               className={toolSelectStyle}
@@ -448,10 +448,10 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
         </div>
         <Quadrant problems={data.problems} minSample={minSample} />
       </section>
-      <section className={`panel analysis-panel ${analysisPanelStyle}`}>
-        <div className={`panel-heading ${panelHeadingStyle}`}>
+      <section className={analysisPanelStyle}>
+        <div className={panelHeadingStyle}>
           <div className="min-w-0">
-            <h2 className="tablet:text-[16px] desktop:text-[15px]">題目難度排行</h2>
+            <h2 className={panelTitleStyle}>題目難度排行</h2>
             <p className={panelDescriptionStyle}>首次確認通過率由低至高，同分時依重試次數中位數由高至低</p>
           </div>
           <input
@@ -465,7 +465,7 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
             }}
           />
         </div>
-        <div className="table-scroll">
+        <div className={tableScrollStyle}>
           <table>
             <thead>
               <tr>
@@ -495,29 +495,26 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
             </tbody>
           </table>
         </div>
-        {!rows.length && <p className={`empty ${emptyMessageStyle}`}>沒有符合搜尋或樣本條件的題目。</p>}
-        <div className={`table-footer ${tableFooterStyle}`}>
+        {!rows.length && <p className={emptyMessageStyle}>沒有符合搜尋或樣本條件的題目。</p>}
+        <div className={tableFooterStyle}>
           <span>
             顯示 {Math.min(limit, rows.length)} / {rows.length} 題
           </span>
           {limit < rows.length && (
-            <button
-              className={`outline-button ${outlineButtonStyle}`}
-              onClick={() => setLimit((v) => v + 30)}
-            >
+            <button className={outlineButtonStyle} onClick={() => setLimit((v) => v + 30)}>
               顯示更多
             </button>
           )}
         </div>
       </section>
-      <section className={`panel analysis-panel ${analysisPanelStyle}`}>
-        <div className={`panel-heading ${panelHeadingStyle}`}>
+      <section className={analysisPanelStyle}>
+        <div className={panelHeadingStyle}>
           <div className="min-w-0">
-            <h2 className="tablet:text-[16px] desktop:text-[15px]">章節難度比較</h2>
+            <h2 className={panelTitleStyle}>章節難度比較</h2>
             <p className={panelDescriptionStyle}>以各章學生題目組合彙整，不直接平均題目通過率</p>
           </div>
         </div>
-        <div className="table-scroll bounded-table">
+        <div className={boundedTableStyle}>
           <table>
             <thead>
               <tr>
@@ -552,7 +549,7 @@ export function DifficultyPage({ role, courseId }: { role: Role; courseId: strin
           </table>
         </div>
       </section>
-      <div className={`analysis-note ${analysisNoteStyle}`}>
+      <div className={analysisNoteStyle}>
         首次與期間通過率均以已嘗試組合為分母，待確認狀態不計入確認通過。平均提交次數使用實際提交資料列數；排名及四象限均遵循選定的樣本門檻。
       </div>
     </>

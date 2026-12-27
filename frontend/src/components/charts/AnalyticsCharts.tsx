@@ -145,7 +145,11 @@ export function Distribution({
         {median && <ReferenceLine y={median[1]} stroke="#ad96cd" strokeDasharray="5 3" />}
         <Tooltip
           content={({ payload }) =>
-            payload?.length ? <div className="chart-tip">{payload[0].payload.label}</div> : null
+            payload?.length ? (
+              <div className="screen:p-2.5 screen:rounded-lg screen:bg-(--chart-tooltip) screen:border screen:border-(--chart-grid) screen:text-[12px]">
+                {payload[0].payload.label}
+              </div>
+            ) : null
           }
         />
         <Scatter data={points} fillOpacity={0.76} isAnimationActive={false} />

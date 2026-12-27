@@ -2,18 +2,21 @@ import { courseName } from '@/components/common/courseName'
 import { RateFill } from '@/components/charts/AnalyticsCharts'
 import { usePageState } from '@/context/usePageState'
 import {
+  fieldStyle,
   metricCardStyle,
   metricValueStyle,
   metricDetailStyle,
   emptyMessageStyle,
+  stickyTableStyle,
   analysisPanelStyle,
+  panelTitleStyle,
   panelHeadingStyle,
   panelDescriptionStyle,
   outlineButtonStyle,
-  noticeStyle,
+  errorMessageStyle,
   metricGridStyle,
   choicePanelStyle,
-  tinyTrackStyle,
+  tinyTrackBase,
   tableFooterStyle,
   analysisNoteStyle,
 } from '@/components/common/styles'
@@ -22,17 +25,13 @@ import { getGradebook } from '@/api/teacherApi'
 import type { StudentRow, GradebookData as Payload } from '@/types/analytics'
 
 const gradeLabelStyle =
-  'flex items-center gap-[5px] text-[12px] flex-[1_1_160px] min-w-0 max-w-[255px] ' +
-  'small:flex-[1_1_100%] small:max-w-none'
-const gradeSelectStyle =
-  '[border:1px_solid_#ded9e5] rounded-[9px] py-2.5 px-3 bg-white text-[#2b2635] ' +
-  '[font-family:inherit] max-w-full flex-1 min-w-0 ' +
-  'tablet:text-[16px] tablet:max-w-full teacher:bg-night-field teacher:text-night-text ' +
-  'teacher:border-[#534363] teacher:[color-scheme:dark] ' +
-  'desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px]'
-const gradeFlagStyle =
-  'rounded-[4px] bg-[#f9e9de] text-[#8b613c] py-[3px] px-[5px] text-[10px] whitespace-nowrap ' +
-  'teacher:bg-[#4c392e] teacher:text-[#f3d4aa]'
+  'flex items-center gap-[5px] text-[12px] grow basis-[160px] min-w-0 max-w-[255px] ' +
+  'small:grow small:basis-full small:max-w-none'
+const gradeInputStyle = 'desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px]'
+const gradeSelectStyle = fieldStyle + ' flex-1 min-w-0'
+const flagBase = 'rounded-sm py-[3px] px-[5px] text-[10px] whitespace-nowrap '
+const gradeFlagStyle = flagBase + 'bg-[#f9e9de] text-[#8b613c] teacher:bg-[#4c392e] teacher:text-[#f3d4aa]'
+const neutralFlagStyle = flagBase + 'bg-[#edf2ee] text-[#597963] teacher:bg-[#2c3a33] teacher:text-[#bde0c4]'
 
 type Row = StudentRow & { reference: number | null; flags: string[] }
 const format = (v: number | null | undefined) =>
@@ -186,53 +185,50 @@ export function Gradebook({
   }
   if (!courseId)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
+      <section className={choicePanelStyle}>
         <h2>請先選擇一門課程</h2>
         <p className={emptyMessageStyle}>
           選擇上方課程後，即可比較該班所有學生並匯出評分參考。不同課程的題目及評分範圍可能不同。
         </p>
       </section>
     )
-  if (error) return <div className={`notice error ${noticeStyle}`}>{error}</div>
+  if (error) return <div className={errorMessageStyle}>{error}</div>
   if (!data)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
+      <section className={choicePanelStyle}>
         <h2>正在讀取全班學習表現…</h2>
       </section>
     )
   return (
-    <div className="gradebook">
-      <div className={`metrics grade-metrics ${metricGridStyle}`}>
+    <div>
+      <div className={metricGridStyle}>
         {[
           ['全班修課人數', format(all.length), '同一課程學生 ID'],
           ['平均評分參考', format(avg), '僅納入有有效題目者'],
           ['低於參考門檻', format(low), '參考分數低於 ' + threshold + ' 分'],
           ['有關注提醒', format(all.filter((r) => r.flags.length).length), '既有學習弱點診斷規則'],
         ].map(([label, value, detail], i) => (
-          <article
-            key={label}
-            className={metricCardStyle + ' ' + ('metric ' + ['lavender', 'rose', 'sand', 'lavender'][i])}
-          >
+          <article key={label} className={metricCardStyle(['lavender', 'rose', 'sand', 'lavender'][i])}>
             <span className="teacher:text-[#cfc2df] teacher:text-[13px]">{label}</span>
             <strong className={metricValueStyle}>{value}</strong>
             <small className={metricDetailStyle}>{detail}</small>
           </article>
         ))}
       </div>
-      <section className={`panel analysis-panel grade-controls ${analysisPanelStyle}`}>
-        <div className="grade-rule flex flex-wrap items-center gap-[15px] small:gap-[10px]">
-          <div>
+      <section className={`print:hidden! ${analysisPanelStyle}`}>
+        <div className="flex flex-wrap items-center gap-[15px] small:gap-2.5">
+          <div className="grow basis-[260px]">
             <h2 className="text-[15px]">評分參考設定</h2>
             <p className="text-[12px] my-[5px] mx-0 text-[#776689] teacher:text-night-muted">
               完成率 × {weight}% ＋ 作答率 × {100 - weight}% ＝ 百分制參考分數
             </p>
           </div>
-          <div className="grade-weight flex-[1_1_210px] grid grid-cols-[1fr_auto] gap-[4px_8px] items-center small:basis-full">
+          <div className="grow basis-[210px] grid grid-cols-[1fr_auto] gap-[4px_8px] items-center small:basis-full">
             <label className="text-[12px]" htmlFor="completion-weight">
               完成率權重 <b className="text-[#8967b6] teacher:text-[#e5ceff]">{weight}%</b>
             </label>
             <input
-              className="desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px]"
+              className="col-span-full w-full p-0 min-h-5 accent-[#a486c9] desktop:text-[12px]"
               id="completion-weight"
               type="range"
               min={0}
@@ -245,10 +241,10 @@ export function Gradebook({
               作答率權重 {100 - weight}%
             </span>
           </div>
-          <label className="grade-threshold flex flex-col gap-[5px] text-[12px] max-w-[140px]">
+          <label className="flex flex-col gap-[5px] text-[12px] max-w-[140px]">
             關注門檻（分）
             <input
-              className="desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px] w-full"
+              className={gradeInputStyle + ' w-full'}
               type="number"
               min={0}
               max={100}
@@ -257,7 +253,7 @@ export function Gradebook({
             />
           </label>
           <button
-            className={`outline-button ${outlineButtonStyle}`}
+            className={outlineButtonStyle}
             onClick={() => {
               setWeight(80)
               setThreshold(60)
@@ -266,30 +262,28 @@ export function Gradebook({
             恢復預設
           </button>
         </div>
-        <p className={`analysis-note ${analysisNoteStyle}`}>
+        <p className={`${analysisNoteStyle} mt-2.5! mb-0!`}>
           此為依既有題目完成及作答紀錄計算的評分參考，未包含考試、人工批改或教師另訂配分；資料不足時顯示「—」，沒有作答且有有效題目者為
           0 分。錯誤率、逾期與活躍天數僅供輔導判讀，不直接扣分。
         </p>
       </section>
-      <section className={`panel analysis-panel grade-table-panel ${analysisPanelStyle}`}>
-        <div className={`panel-heading ${panelHeadingStyle}`}>
+      <section className={analysisPanelStyle}>
+        <div className={panelHeadingStyle}>
           <div className="min-w-0">
-            <h2 className="tablet:text-[16px] desktop:text-[15px]">全班學生成績與學習表現</h2>
+            <h2 className={panelTitleStyle}>全班學生成績與學習表現</h2>
             <p className={panelDescriptionStyle}>
               預設從參考分數低至高排序；點擊「個人分析」留在教師端查看該生。
             </p>
           </div>
-          <button
-            className={`outline-button ${outlineButtonStyle}`}
-            disabled={!rows.length}
-            onClick={download}
-          >
+          <button className={outlineButtonStyle} disabled={!rows.length} onClick={download}>
             匯出目前清單 CSV
           </button>
         </div>
-        <div className="grade-toolbar flex flex-wrap items-center gap-[10px] mb-[11px]">
+        <div className="print:hidden! flex flex-wrap items-center gap-2.5 mb-[11px]">
           <input
-            className="desktop:min-h-[33px] desktop:py-[5px] desktop:px-[9px] desktop:text-[12px] flex-[1_1_160px] max-w-[270px] small:flex-[1_1_100%] small:max-w-none"
+            className={
+              gradeInputStyle + ' grow basis-[160px] max-w-[270px] small:basis-full small:max-w-none'
+            }
             type="search"
             placeholder="搜尋學生 ID"
             aria-label="搜尋學生 ID"
@@ -335,7 +329,12 @@ export function Gradebook({
             </select>
           </label>
         </div>
-        <div className="table-scroll grade-table">
+        <div
+          className={
+            stickyTableStyle +
+            ' max-h-[520px] [&_table]:min-w-[1020px]! workspace-xs:[&_table]:min-w-[490px]! [&_td]:whitespace-nowrap [&_td]:align-middle'
+          }
+        >
           <table>
             <thead>
               <tr>
@@ -355,7 +354,9 @@ export function Gradebook({
               {rows.slice(0, limit).map((r) => (
                 <tr
                   key={r.student_id}
-                  className={String(r.student_id) === selectedStudent ? 'grade-selected' : ''}
+                  className={
+                    String(r.student_id) === selectedStudent ? 'bg-[#eee5f9] teacher:bg-[#403055]' : ''
+                  }
                 >
                   <td>
                     <b>{r.student_id}</b>
@@ -364,8 +365,8 @@ export function Gradebook({
                     {format(r.passed)} / {format(r.required)}
                   </td>
                   <td>
-                    <div className="grade-rate flex gap-1.5 items-center">
-                      <div className={`tiny-track ${tinyTrackStyle}`}>
+                    <div className="flex gap-1.5 items-center">
+                      <div className={`${tinyTrackBase} w-11`}>
                         <RateFill value={r.completion_rate ?? 0} />
                       </div>
                       <span>{percent(r.completion_rate)}</span>
@@ -378,21 +379,19 @@ export function Gradebook({
                   <td>
                     <span
                       className={
-                        'inline-block font-[750] text-[15px] py-1 px-2 rounded-[6px] bg-[#e5f2e9] text-[#306946] min-w-12 ' +
-                        'text-center tabular-nums [&.low]:bg-[#fce8ec] [&.low]:text-[#a7465a] ' +
-                        '[&.missing]:bg-[#eeeaf3] [&.missing]:text-[#81748e] ' +
-                        'teacher:bg-[#254236] teacher:text-[#b8e8c9] teacher:[&.low]:bg-[#4e2d3b] teacher:[&.low]:text-[#ffc3d0] ' +
-                        'teacher:[&.missing]:bg-[#41334f] teacher:[&.missing]:text-[#c9b9d9]' +
-                        ' ' +
-                        ('grade-score ' +
-                          (r.reference == null ? 'missing' : r.reference < threshold ? 'low' : 'normal'))
+                        'inline-block font-[750] text-[15px] py-1 px-2 rounded-md min-w-12 text-center tabular-nums ' +
+                        (r.reference == null
+                          ? 'bg-[#eeeaf3] text-[#81748e] teacher:bg-[#41334f] teacher:text-[#c9b9d9]'
+                          : r.reference < threshold
+                            ? 'bg-[#fce8ec] text-[#a7465a] teacher:bg-[#4e2d3b] teacher:text-[#ffc3d0]'
+                            : 'bg-[#e5f2e9] text-[#306946] teacher:bg-[#254236] teacher:text-[#b8e8c9]')
                       }
                     >
                       {format(r.reference)}
                     </span>
                   </td>
                   <td>
-                    <div className="grade-flags flex flex-wrap gap-[4px] max-w-[215px] whitespace-normal">
+                    <div className="flex flex-wrap gap-1 max-w-[215px] whitespace-normal">
                       {r.flags.length ? (
                         r.flags.map((f) => (
                           <span className={gradeFlagStyle} key={f}>
@@ -400,13 +399,13 @@ export function Gradebook({
                           </span>
                         ))
                       ) : (
-                        <span className={`grade-neutral ${gradeFlagStyle}`}>無觸發提醒</span>
+                        <span className={neutralFlagStyle}>無觸發提醒</span>
                       )}
                     </div>
                   </td>
                   <td>
                     <button
-                      className={`text-button ${outlineButtonStyle}`}
+                      className={`whitespace-nowrap ${outlineButtonStyle}`}
                       onClick={() => onInspect(String(r.student_id))}
                     >
                       個人分析
@@ -417,16 +416,13 @@ export function Gradebook({
             </tbody>
           </table>
         </div>
-        {!rows.length && <p className={`empty ${emptyMessageStyle}`}>目前沒有符合條件的學生。</p>}
-        <div className={`table-footer ${tableFooterStyle}`}>
+        {!rows.length && <p className={emptyMessageStyle}>目前沒有符合條件的學生。</p>}
+        <div className={tableFooterStyle}>
           <span>
             顯示 {Math.min(limit, rows.length)} / {rows.length} 筆 · 全班 {all.length} 人
           </span>
           {rows.length > limit && (
-            <button
-              className={`outline-button ${outlineButtonStyle}`}
-              onClick={() => setLimit((v) => v + 50)}
-            >
+            <button className={outlineButtonStyle} onClick={() => setLimit((v) => v + 50)}>
               顯示更多
             </button>
           )}

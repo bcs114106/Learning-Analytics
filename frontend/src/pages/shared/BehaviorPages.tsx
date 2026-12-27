@@ -4,10 +4,14 @@ import { usePageState } from '@/context/usePageState'
 import { ListFilter } from 'lucide-react'
 import { RateFill, WeeklyTrend } from '@/components/charts/AnalyticsCharts'
 import {
+  barListStyle,
   barTrackStyle,
   emptyMessageStyle,
+  boundedTableStyle,
+  tableScrollStyle,
+  scrollAreaStyle,
   outlineButtonStyle,
-  noticeStyle,
+  errorMessageStyle,
   metricGridStyle,
   choicePanelStyle,
   choiceIconStyle,
@@ -62,7 +66,7 @@ function Table({ rows, columns }: { rows: Row[]; columns: Column[] }) {
   const [limit, setLimit] = usePageState('limit:' + columns.map((c) => c.key).join(','), 50)
   return (
     <>
-      <div className="table-scroll bounded-table">
+      <div className={boundedTableStyle}>
         <table>
           <thead>
             <tr>
@@ -86,13 +90,13 @@ function Table({ rows, columns }: { rows: Row[]; columns: Column[] }) {
           </tbody>
         </table>
       </div>
-      {!rows.length && <p className={`empty ${emptyMessageStyle}`}>目前沒有符合分析條件的紀錄。</p>}
-      <div className={`table-footer ${tableFooterStyle}`}>
+      {!rows.length && <p className={emptyMessageStyle}>目前沒有符合分析條件的紀錄。</p>}
+      <div className={tableFooterStyle}>
         <span>
           顯示 {Math.min(limit, rows.length)} / {rows.length} 筆
         </span>
         {limit < rows.length && (
-          <button className={`outline-button ${outlineButtonStyle}`} onClick={() => setLimit((v) => v + 50)}>
+          <button className={outlineButtonStyle} onClick={() => setLimit((v) => v + 50)}>
             顯示更多
           </button>
         )}
@@ -111,13 +115,13 @@ function Bars({
 }) {
   const max = Math.max(1, ...rows.map((r) => Number(r[valueKey] ?? 0)))
   return (
-    <div className="bars grid gap-4.5 desktop:gap-[9px]">
+    <div className={barListStyle}>
       {rows.map((r, i) => (
-        <div className={`bar-row ${barRowStyle}`} key={i}>
+        <div className={barRowStyle} key={i}>
           <span className={barLabelStyle} title={fmt(r[labelKey])}>
             {fmt(r[labelKey])}
           </span>
-          <div className={`bar-track ${barTrackStyle}`}>
+          <div className={barTrackStyle}>
             <RateFill value={(100 * Number(r[valueKey] ?? 0)) / max} />
           </div>
           <strong className={barValueStyle}>{fmt(r[valueKey])}</strong>
@@ -131,7 +135,7 @@ function Heatmap({ matrix }: { matrix: number[][] }) {
   const days = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
   const data = days.map((day, i) => ({ day, counts: matrix[i] ?? [], slot: 1 }))
   return (
-    <div className="heat-scroll">
+    <div className={scrollAreaStyle}>
       <div className="min-w-[600px]">
         <ResponsiveContainer width="100%" height={220}>
           <BarChart
@@ -191,7 +195,7 @@ function Heatmap({ matrix }: { matrix: number[][] }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="heat-legend text-[12px] text-[#81788d] mt-3 teacher:text-night-muted">
+      <p className="text-[12px] text-[#81788d] mt-3 teacher:text-night-muted">
         顏色越明顯表示該時段的提交紀錄越多。
       </p>
     </div>
@@ -202,8 +206,8 @@ function Matrix({ categories, rows }: { categories: Row[]; rows: Row[] }) {
   const values = new Map(rows.map((r) => [String(r.from) + '|' + String(r.to), Number(r.count)]))
   const max = Math.max(1, ...rows.map((r) => Number(r.count)))
   return (
-    <div className="table-scroll">
-      <table className="transition-table">
+    <div className={tableScrollStyle}>
+      <table className="[&_:is(th,td)]:text-center [&_:is(th,td)]:tabular-nums [&_:is(th,td)]:min-w-22! [&_tbody_th]:text-left teacher:[&_td]:text-[#f1eaf9]">
         <thead>
           <tr>
             <th>前次 → 下次</th>
@@ -251,10 +255,10 @@ function Trend({
 }) {
   const r = rows.slice(-16).filter((row) => row[field] != null)
   return (
-    <div className="trend-chart [border:1px_solid_#ede8f4] p-4 rounded-[12px] min-w-0 phone:p-3 teacher:border-[#493a5d] teacher:bg-[#292137]">
+    <div className="border border-[#ede8f4] p-4 rounded-xl min-w-0 phone:p-3 teacher:border-[#493a5d] teacher:bg-[#292137]">
       <h3 className={chartTitleStyle}>{title}</h3>
       {!r.length ? (
-        <p className={`empty ${emptyMessageStyle}`}>沒有可繪製的週資料。</p>
+        <p className={emptyMessageStyle}>沒有可繪製的週資料。</p>
       ) : (
         <WeeklyTrend data={r} field={field} title={title} percent={asPercent} />
       )}
@@ -309,19 +313,18 @@ export function BehaviorPage({
   }, [url])
   if (!allowed)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
-        <div className={`choose-icon ${choiceIconStyle}`}>
+      <section className={choicePanelStyle}>
+        <div className={choiceIconStyle}>
           <ListFilter size={22} />
         </div>
         <h2>請選擇課程及學生 ID</h2>
         <p className={emptyMessageStyle}>選擇後即可查閱個人分析結果。</p>
       </section>
     )
-  if (state.url === url && state.error)
-    return <div className={`notice error ${noticeStyle}`}>{state.error}</div>
+  if (state.url === url && state.error) return <div className={errorMessageStyle}>{state.error}</div>
   if (state.url !== url || !state.data)
     return (
-      <section className={`panel choose-panel ${choicePanelStyle}`}>
+      <section className={choicePanelStyle}>
         <h2>正在載入分析資料</h2>
         <p className={emptyMessageStyle}>讀取已計算的學習行為結果。</p>
       </section>
@@ -332,7 +335,7 @@ export function BehaviorPage({
   if (feature === 'errors')
     return (
       <>
-        <section className={`metrics ${metricGridStyle}`}>
+        <section className={metricGridStyle}>
           <Metric label="提交紀錄" value={fmt(s.submissions)} detail="納入題目的提交資料" />
           <Metric label="明確失敗" value={fmt(s.failed)} detail="有明確錯誤或未通過狀態" tone="rose" />
           <Metric label="錯誤率" value={pct(s.error_rate)} detail="失敗 ÷ 明確評測" tone="sand" />
@@ -391,15 +394,13 @@ export function BehaviorPage({
             />
           </Panel>
         )}
-        <p className={`analysis-note ${analysisNoteStyle}`}>
-          錯誤分類採明確評測狀態；修正率包含首次失敗後未再提交的組合。
-        </p>
+        <p className={analysisNoteStyle}>錯誤分類採明確評測狀態；修正率包含首次失敗後未再提交的組合。</p>
       </>
     )
   if (feature === 'habits')
     return (
       <>
-        <section className={`metrics ${metricGridStyle}`}>
+        <section className={metricGridStyle}>
           <Metric
             label={personal ? '活躍天數' : '平均活躍天數'}
             value={fmt(s.average_active_days)}
@@ -475,7 +476,7 @@ export function BehaviorPage({
             />
           </Panel>
         )}
-        <p className={`analysis-note ${analysisNoteStyle}`}>
+        <p className={analysisNoteStyle}>
           編輯時間是操作紀錄的觀察值，不能視為完整學習時間；IQR 僅表示與本分析範圍分布的差異。
         </p>
       </>
@@ -483,7 +484,7 @@ export function BehaviorPage({
   if (feature === 'deadlines')
     return (
       <>
-        <section className={`metrics ${metricGridStyle}`}>
+        <section className={metricGridStyle}>
           <Metric label="有效期限組合" value={fmt(s.eligible)} detail="有明確期限的學生題目組合" />
           <Metric label="準時首次提交" value={fmt(s.on_time)} detail="首次提交在參考作答區間內" tone="rose" />
           <Metric label="逾期首次提交" value={fmt(s.late)} detail="首次有效提交晚於期限" tone="sand" />
@@ -533,7 +534,7 @@ export function BehaviorPage({
             ]}
           />
         </Panel>
-        <p className={`analysis-note ${analysisNoteStyle}`}>
+        <p className={analysisNoteStyle}>
           以配置起訖時間及臺北時區假設試算，正式規則仍待確認。尚未到期或觀察期間不足的組合共{' '}
           {fmt(s.not_due_or_unknown)} 筆；有提交但時間缺失 {fmt(s.unknown_time)} 筆。
         </p>
@@ -542,7 +543,7 @@ export function BehaviorPage({
   if (feature === 'feedback')
     return (
       <>
-        <section className={`metrics student-metrics ${studentMetricGridStyle}`}>
+        <section className={studentMetricGridStyle}>
           <Metric label="評測紀錄查看次數" value={fmt(s.view_events)} detail="viewGradingLog 操作" />
           <Metric
             label="可連結查看紀錄"
@@ -559,22 +560,22 @@ export function BehaviorPage({
           <Metric label="有操作紀錄修課關聯" value={fmt(s.covered_enrollments)} detail="具觀察到的操作紀錄" />
         </section>
         {!s.covered_enrollments && (
-          <p className={`analysis-note ${analysisNoteStyle}`}>
+          <p className={analysisNoteStyle}>
             本範圍沒有操作紀錄，無法判定是否查看回饋。「未觀察到查看」包含缺少操作資料的重試。
           </p>
         )}
         <Panel title="查看評測回饋與下次通過率" desc="查看事件須嚴格落在本次提交與下次提交之間">
-          <div className="feedback-compare grid grid-cols-[1fr_1fr] gap-4 max-tablet:grid-cols-[1fr] phone:grid-cols-1 phone:gap-3">
+          <div className="workspace-sm:grid-cols-1 grid grid-cols-[1fr_1fr] gap-4 max-tablet:grid-cols-[1fr] phone:grid-cols-1 phone:gap-3">
             {(d.groups ?? []).map((r) => (
               <div
-                className="feedback-card [border:1px_solid_#eae4f1] bg-[#f9f7fc] rounded-[12px] p-5 min-w-0 phone:p-3 teacher:bg-[#2d243c] teacher:border-[#473953]"
+                className="border border-[#eae4f1] bg-[#f9f7fc] rounded-xl p-5 min-w-0 phone:p-3 teacher:bg-[#2d243c] teacher:border-[#473953]"
                 key={String(r.group)}
               >
                 <h3 className={chartTitleStyle}>{cell(r.group, 'group')}</h3>
                 <strong className="text-[30px] text-[#6b5696] teacher:text-[#d5bffb]">
                   {pct(r.next_pass_rate)}
                 </strong>
-                <div className="tiny-track feedback-track h-2.5 w-full rounded-[5px] bg-[#f1edf5] overflow-hidden shrink-0 mt-3.5 teacher:bg-[#392e4d]">
+                <div className="h-2.5 w-full rounded-[5px] bg-[#f1edf5] overflow-hidden shrink-0 mt-3.5 teacher:bg-[#392e4d]">
                   <RateFill value={Number(r.next_pass_rate ?? 0)} />
                 </div>
                 <p className={feedbackTextStyle}>
@@ -626,14 +627,14 @@ export function BehaviorPage({
             />
           </Panel>
         )}
-        <p className={`analysis-note ${analysisNoteStyle}`}>
+        <p className={analysisNoteStyle}>
           未觀察到查看不代表學生一定沒有查看；兩組結果是觀察性比較，不能直接推論查看回饋造成通過率提升。
         </p>
       </>
     )
   return (
     <>
-      <section className={`metrics student-metrics ${studentMetricGridStyle}`}>
+      <section className={studentMetricGridStyle}>
         <Metric label="觀察週數" value={fmt(s.weeks)} detail="課程首末有效提交之間的所有週" />
         <Metric
           label="累計通過組合"
@@ -650,7 +651,7 @@ export function BehaviorPage({
         <Metric label="前一週新增通過" value={fmt(s.previous_new_passed)} detail="上一個日曆週" />
       </section>
       {d.periods && courseId !== '64' && (
-        <p className={`analysis-note ${analysisNoteStyle}`}>
+        <p className={analysisNoteStyle}>
           前後期間沿用課程 64 的預設日期，未涵蓋本課程的提交。請參考下方完整週次。
         </p>
       )}
@@ -670,7 +671,7 @@ export function BehaviorPage({
         </Panel>
       )}
       <Panel title="每週學習表現" desc="最近 16 週，以週一為起始">
-        <div className="trend-grid grid grid-cols-[1fr_1fr] gap-[16px] tablet:grid-cols-[1fr] phone:grid-cols-1 phone:gap-[12px]">
+        <div className="workspace-sm:grid-cols-1 grid grid-cols-[1fr_1fr] gap-4 tablet:grid-cols-[1fr] phone:grid-cols-1 phone:gap-3">
           <Trend rows={d.weeks ?? []} field="new_passed" title="每週新增通過" />
           <Trend rows={d.weeks ?? []} field="cumulative_passed" title="累計通過" />
           <Trend rows={d.weeks ?? []} field="error_rate" title="每週錯誤率" asPercent />
@@ -691,7 +692,7 @@ export function BehaviorPage({
           ]}
         />
       </Panel>
-      <p className={`analysis-note ${analysisNoteStyle}`}>
+      <p className={analysisNoteStyle}>
         每個學生題目組合首次具有效時間的全部通過計為一次新增；時間缺失紀錄不納入時序分析。無提交週補零，錯誤率以該週全部有效時間提交為分母。
       </p>
     </>
