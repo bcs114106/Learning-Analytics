@@ -23,7 +23,13 @@ Deno.serve(async(req)=>{
   const endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent"
   async function call(contents:unknown[],mode:string){
     const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key!},body:JSON.stringify({systemInstruction:system,contents,tools,toolConfig:{functionCallingConfig:{mode}},generationConfig:{temperature:0.25,maxOutputTokens:1800}})})
-    if(!response.ok)throw new Error("Model HTTP "+response.status)
+    if (!response.ok) {
+    const errorBody = await response.text();
+    console.error("Gemini model:", model);
+    console.error("Gemini HTTP status:", response.status);
+    console.error("Gemini error body:", errorBody);
+    throw new Error("Model HTTP " + response.status);
+}
     const data=await response.json(),candidate=data.candidates?.[0]?.content
     if(!candidate?.parts)throw new Error("No candidate")
     return candidate

@@ -4,6 +4,8 @@ import { mutedTextStyle, errorMessageStyle } from '@/components/common/styles'
 import { useEffect, useRef, useState } from 'react'
 import type { Scope } from '@/types/user'
 import { getContext, askAssistant } from '@/api/aiAgentApi'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
 const assistantRowStyle = 'flex items-center justify-between gap-2.5'
 const assistantButtonStyle =
@@ -217,7 +219,56 @@ export function Assistant({
             {m.kind === 'assistant' && (
               <small className={messageNoteStyle}>{m.ai ? name : '資料規則建議'}</small>
             )}
-            <p className="text-[13px] m-0 whitespace-pre-wrap leading-[1.75] wrap-anywhere">{m.text}</p>
+            
+{m.kind === 'assistant' ? (
+  <div
+    className="
+      text-[13px] leading-[1.85] wrap-anywhere min-w-0
+      [&_p]:my-2
+      [&_h1]:text-[18px] [&_h1]:font-bold [&_h1]:mt-4 [&_h1]:mb-2
+      [&_h2]:text-[16px] [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2
+      [&_h3]:text-[14px] [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-2
+      [&_strong]:font-bold
+      [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2
+      [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2
+      [&_li]:my-1.5
+      [&_li>p]:my-1
+      [&_blockquote]:border-l-2 [&_blockquote]:border-current
+      [&_blockquote]:pl-3 [&_blockquote]:my-3
+      [&_hr]:my-4 [&_hr]:opacity-20
+      [&_code]:bg-black/10 [&_code]:rounded
+      [&_code]:px-1 [&_code]:text-[12px]
+      [&_pre]:bg-black/10 [&_pre]:rounded-lg
+      [&_pre]:p-3 [&_pre]:overflow-x-auto [&_pre]:my-3
+      [&_pre_code]:bg-transparent [&_pre_code]:p-0
+      [&_table]:w-full [&_table]:border-collapse
+      [&_th]:border [&_th]:border-current/20
+      [&_th]:p-2 [&_th]:text-left [&_th]:bg-black/5
+      [&_td]:border [&_td]:border-current/20 [&_td]:p-2
+      [&_a]:underline [&_a]:underline-offset-2
+    "
+  >
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      skipHtml
+      disallowedElements={['img']}
+      components={{
+        table: ({ children }) => (
+          <div className="overflow-x-auto my-3 max-w-full">
+            <table>{children}</table>
+          </div>
+        ),
+      }}
+    >
+      {m.text}
+    </ReactMarkdown>
+  </div>
+) : (
+  <p className="text-[13px] m-0 whitespace-pre-wrap leading-[1.75] wrap-anywhere">
+    {m.text}
+  </p>
+)}
+
             {m.tools?.length ? (
               <small className={messageNoteStyle}>查詢分析工具：{m.tools.join('、')}</small>
             ) : null}
