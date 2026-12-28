@@ -1,4 +1,4 @@
-import { X, Plus, ArrowUp, ArrowRight, History, Trash2, MessageSquareText } from 'lucide-react'
+import { X, Plus, ArrowUp, ArrowRight, History, Trash2, MessageSquareText, Pencil } from 'lucide-react'
 import type { useChat } from './useChat'
 import { mutedTextStyle, errorMessageStyle } from '@/components/common/styles'
 import { useEffect, useRef, useState } from 'react'
@@ -30,12 +30,14 @@ export function Assistant({
   const { messages, question, setQuestion, busy, error, send, conversations, open, remove } = chat
   const [showHistory, setShowHistory] = useState(false)
   const [search, setSearch] = useState('')
+  const [edit, setEdit] = useState<{ index: number; text: string } | null>(null)
   const composing = useRef(false)
   const query = search.trim().toLowerCase()
   const results = showHistory
     ? conversations.filter((c) => c.messages.some((m) => m.text.toLowerCase().includes(query)))
     : []
   function start(id = '') {
+    setEdit(null)
     open(id)
     setShowHistory(false)
     setSearch('')
@@ -133,6 +135,7 @@ export function Assistant({
             title={showHistory ? '返回對話' : '歷史紀錄'}
             onClick={() => {
               setShowHistory(!showHistory)
+              setEdit(null)
               setSearch('')
             }}
           >
@@ -214,23 +217,59 @@ export function Assistant({
                 </p>
               </div>
             )}
-            {messages.map((m, i) => (
-              <article
-                key={i}
-                className={
-                  'py-3 px-3.5 rounded-[14px] my-2.5 mx-0 max-w-[95%] w-fit ' +
-                  (m.kind === 'user'
-                    ? 'ml-auto bg-lavender text-white teacher:bg-[#6a528f]'
-                    : 'bg-[#f5f3f8] text-[#322b3d] teacher:bg-[#30263f] teacher:text-[#f1eafa]')
-                }
-              >
-                {m.kind === 'assistant' && (
-                  <small className={messageNoteStyle}>{m.ai ? name : '資料規則建議'}</small>
-                )}
+            {messages.map((m, i) =>
+              edit?.index === i ? (
+                <div key={i} className="my-3 rounded-2xl bg-[#f5f3f8] p-3 teacher:bg-[#30263f]">
+                  <textarea
+                    autoFocus
+                    aria-label="編輯訊息"
+                    className="block w-full resize-y bg-transparent text-inherit text-sm leading-relaxed border-0 outline-none tablet:text-base"
+                    rows={Math.min(8, Math.max(3, edit.text.split('\n').length))}
+                    maxLength={800}
+                    value={edit.text}
+                    onChange={(e) => setEdit({ index: i, text: e.target.value })}
+                  />
+                  <small className="block text-xs opacity-75 my-2">
+                    Enter 換行。送出後會取代這則訊息及後續對話。
+                  </small>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEdit(null)}
+                      className="cursor-pointer rounded-full border border-[#9983c470] bg-transparent text-inherit text-sm px-4 py-2"
+                    >
+                      取消
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || !eligible || !edit.text.trim()}
+                      className="cursor-pointer rounded-full border-0 bg-lavender text-white text-sm px-4 py-2 disabled:opacity-40"
+                      onClick={() => {
+                        send(edit.text, i)
+                        setEdit(null)
+                      }}
+                    >
+                      送出
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <article
+                  key={i}
+                  className={
+                    'py-3 px-3.5 rounded-[14px] my-2.5 mx-0 max-w-[95%] w-fit ' +
+                    (m.kind === 'user'
+                      ? 'ml-auto flex items-start gap-2 bg-lavender text-white teacher:bg-[#6a528f]'
+                      : 'bg-[#f5f3f8] text-[#322b3d] teacher:bg-[#30263f] teacher:text-[#f1eafa]')
+                  }
+                >
+                  {m.kind === 'assistant' && (
+                    <small className={messageNoteStyle}>{m.ai ? name : '資料規則建議'}</small>
+                  )}
 
-                {m.kind === 'assistant' ? (
-                  <div
-                    className="
+                  {m.kind === 'assistant' ? (
+                    <div
+                      className="
       text-[13px] leading-[1.85] wrap-anywhere min-w-0
       [&_p]:my-2
       [&_h1]:text-[18px] [&_h1]:font-bold [&_h1]:mt-4 [&_h1]:mb-2
@@ -255,31 +294,46 @@ export function Assistant({
       [&_td]:border [&_td]:border-current/20 [&_td]:p-2
       [&_a]:underline [&_a]:underline-offset-2
     "
-                  >
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm]}
-                      skipHtml
-                      disallowedElements={['img']}
-                      components={{
-                        table: ({ children }) => (
-                          <div className="overflow-x-auto my-3 max-w-full">
-                            <table>{children}</table>
-                          </div>
-                        ),
-                      }}
                     >
-                      {m.text}
-                    </ReactMarkdown>
-                  </div>
-                ) : (
-                  <p className="text-[13px] m-0 whitespace-pre-wrap leading-[1.75] wrap-anywhere">{m.text}</p>
-                )}
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        skipHtml
+                        disallowedElements={['img']}
+                        components={{
+                          table: ({ children }) => (
+                            <div className="overflow-x-auto my-3 max-w-full">
+                              <table>{children}</table>
+                            </div>
+                          ),
+                        }}
+                      >
+                        {m.text}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="min-w-0 text-[13px] m-0 whitespace-pre-wrap leading-[1.75] wrap-anywhere">
+                        {m.text}
+                      </p>
+                      <button
+                        type="button"
+                        aria-label="編輯訊息"
+                        title="編輯訊息"
+                        className="shrink-0 grid place-items-center p-1 rounded-md border-0 bg-transparent text-white cursor-pointer hover:bg-white/20 disabled:opacity-40"
+                        disabled={busy || !!edit || !eligible}
+                        onClick={() => setEdit({ index: i, text: m.text })}
+                      >
+                        <Pencil size={15} />
+                      </button>
+                    </>
+                  )}
 
-                {m.tools?.length ? (
-                  <small className={messageNoteStyle}>查詢分析工具：{m.tools.join('、')}</small>
-                ) : null}
-              </article>
-            ))}
+                  {m.tools?.length ? (
+                    <small className={messageNoteStyle}>查詢分析工具：{m.tools.join('、')}</small>
+                  ) : null}
+                </article>
+              ),
+            )}
             {busy && <p className={mutedTextStyle}>正在查詢與分析資料…</p>}
             {error && <p className={errorMessageStyle}>{error}</p>}
             <div ref={end} />
@@ -315,49 +369,59 @@ export function Assistant({
                 ))}
               </div>
             )}
-            <form
-              className="flex items-end gap-1.5 border border-[#dfd9e9] rounded-xl p-2 teacher:bg-[#30263f] teacher:border-[#58456c]"
-              onSubmit={(e) => {
-                e.preventDefault()
-                send(question)
-              }}
-            >
-              <textarea
-                className={
-                  'flex-1 resize-none border-0 outline-none font-[family-name:inherit] text-[13px] min-w-0 ' +
-                  'tablet:text-[16px] tablet:max-w-full tablet:max-h-22.5 tablet:leading-[1.4] ' +
-                  'teacher:bg-transparent teacher:text-[#f2eafa]'
-                }
-                rows={2}
-                maxLength={800}
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                onCompositionStart={() => { composing.current = true }}
-                onCompositionEnd={() => { composing.current = false }}
-                onBlur={() => { composing.current = false }}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' || e.shiftKey) return
-                  // Some IMEs report keyCode 229 after compositionend on the confirming Enter.
-                  if (composing.current || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+            {!edit && (
+              <form
+                className="flex items-end gap-1.5 border border-[#dfd9e9] rounded-xl p-2 teacher:bg-[#30263f] teacher:border-[#58456c]"
+                onSubmit={(e) => {
                   e.preventDefault()
-                  if (!e.repeat && eligible && !busy && question.trim()) e.currentTarget.form?.requestSubmit()
+                  send(question)
                 }}
-                placeholder="輸入學習分析問題…（Enter + Shift 換行）"
-                disabled={!eligible}
-              />
-              <button
-                className={
-                  'screen:grid screen:place-items-center screen:p-0 bg-lavender text-white border-0 rounded-lg w-8 h-8 text-[18px] cursor-pointer ' +
-                  'disabled:opacity-40 tablet:min-w-11 tablet:min-h-11 ' +
-                  'teacher:bg-[#765aa9] teacher:text-white'
-                }
-                aria-label="送出問題"
-                type="submit"
-                disabled={busy || !question.trim() || !eligible}
               >
-                <ArrowUp size={17} />
-              </button>
-            </form>
+                <textarea
+                  className={
+                    'flex-1 resize-none border-0 outline-none font-[family-name:inherit] text-[13px] min-w-0 ' +
+                    'tablet:text-[16px] tablet:max-w-full tablet:max-h-22.5 tablet:leading-[1.4] ' +
+                    'teacher:bg-transparent teacher:text-[#f2eafa]'
+                  }
+                  rows={2}
+                  maxLength={800}
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onCompositionStart={() => {
+                    composing.current = true
+                  }}
+                  onCompositionEnd={() => {
+                    composing.current = false
+                  }}
+                  onBlur={() => {
+                    composing.current = false
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' || e.shiftKey) return
+                    // Some IMEs report keyCode 229 after compositionend on the confirming Enter.
+                    if (composing.current || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)
+                      return
+                    e.preventDefault()
+                    if (!e.repeat && eligible && !busy && question.trim())
+                      e.currentTarget.form?.requestSubmit()
+                  }}
+                  placeholder="輸入學習分析問題…（Enter + Shift 換行）"
+                  disabled={!eligible}
+                />
+                <button
+                  className={
+                    'screen:grid screen:place-items-center screen:p-0 bg-lavender text-white border-0 rounded-lg w-8 h-8 text-[18px] cursor-pointer ' +
+                    'disabled:opacity-40 tablet:min-w-11 tablet:min-h-11 ' +
+                    'teacher:bg-[#765aa9] teacher:text-white'
+                  }
+                  aria-label="送出問題"
+                  type="submit"
+                  disabled={busy || !question.trim() || !eligible}
+                >
+                  <ArrowUp size={17} />
+                </button>
+              </form>
+            )}
             <small
               className={
                 'block short-screen:hidden text-center text-[#938b9e] text-[11px] m-2 tablet:mt-[5px] tablet:mb-0 tablet:mx-0 teacher:text-[#b8a8ce] ' +

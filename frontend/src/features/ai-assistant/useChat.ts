@@ -101,11 +101,14 @@ function createChat(key: string, role: Role) {
       ...(state.current === id ? { current: '', draft: '' } : {}),
     })
   }
-  async function send(input: string, scope: Scope) {
+  async function send(input: string, scope: Scope, editIndex?: number) {
     const question = input.trim()
     if (!question || pending.has(state.current)) return
+    const current = state.conversations.find((c) => c.id === state.current)?.messages ?? []
+    const editing = editIndex !== undefined
+    if (editing && current[editIndex]?.kind !== 'user') return
     const id = state.current || crypto.randomUUID()
-    const previous = state.conversations.find((c) => c.id === id)?.messages ?? []
+    const previous = editing ? current.slice(0, editIndex) : current
     const history: Turn[] = previous.slice(-6).map((m) => ({
       role: m.kind === 'user' ? 'user' : 'model',
       text: m.text,
@@ -113,7 +116,7 @@ function createChat(key: string, role: Role) {
     const messages: Message[] = [...previous, { kind: 'user', text: question }]
     pending.add(id)
     errors.delete(id)
-    update({ current: id, draft: '' })
+    update({ current: id, draft: editing ? state.draft : '' })
     append(id, messages)
     try {
       const context = await getContext(scope)
@@ -175,7 +178,8 @@ export function useChat(role: Role, courseId: string, studentId: string) {
     messages: state.conversations.find((c) => c.id === state.current)?.messages ?? [],
     busy: chat.pending.has(state.current),
     error: chat.errors.get(state.current),
-    send: (input: string) => chat.send(input, { role: studentId ? 'student' : role, courseId, studentId }),
+    send: (input: string, editIndex?: number) =>
+      chat.send(input, { role: studentId ? 'student' : role, courseId, studentId }, editIndex),
     open: chat.open,
     remove: chat.remove,
   }
