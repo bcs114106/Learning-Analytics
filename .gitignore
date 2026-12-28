@@ -225,3 +225,8 @@ __marimo__/
 
 /.private/
 /frontend/public/data/student/
+
+# Local Supabase files
+/supabase/.branches/
+/supabase/.temp/
+/supabase/snippets/
