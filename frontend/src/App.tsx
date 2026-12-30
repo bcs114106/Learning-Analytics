@@ -10,6 +10,7 @@ import { ParticipationPage, DifficultyPage } from '@/pages/shared/AnalysisPages'
 import { BehaviorPage } from '@/pages/shared/BehaviorPages'
 
 import { AdvancedPage } from '@/pages/shared/AdvancedPages'
+import { useChat } from '@/features/ai-assistant/useChat'
 import { Assistant } from '@/features/ai-assistant/Assistant'
 import { LearningDetail } from '@/pages/shared/LearningDetail'
 import { Gradebook } from '@/pages/teacher/Gradebook'
@@ -227,7 +228,7 @@ function Workspace({ page }: { page: Page }) {
 
   const menus = getMenus(role)
   const activeGroup = menus.find((g) => g.items.some((item) => item.id === page)) ?? menus[0]
-  const activeItem = activeGroup.items.find((item) => item.id === page) ?? activeGroup.items[0]
+  const chat = useChat(role, courseId, studentId)
 
   function changeRole(next: Role) {
     if (next === role) return
@@ -492,13 +493,12 @@ function Workspace({ page }: { page: Page }) {
       )}
       {assistantOpen && (
         <Assistant
-          key={role + ':' + scopeKey}
+          key={chat.key}
           width={width}
           setWidth={setWidth}
-          scope={scoped}
-          viewerRole={role}
-          page={page}
-          title={activeGroup.label + ' · ' + activeItem.label}
+          chat={chat}
+          displayRole={role}
+          personal={!!studentId}
           onClose={() => setAssistantOpen(false)}
         />
       )}

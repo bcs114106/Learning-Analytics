@@ -5,7 +5,7 @@ export const hosted =
   import.meta.env.VITE_STATIC_DATA === 'true' ||
   (import.meta.env.PROD && import.meta.env.VITE_STATIC_DATA !== 'false')
 
-function chunk(path: string): Promise<Chunk> {
+export function chunk(path: string): Promise<Chunk> {
   if (!cache.has(path)) {
     const request = fetch(import.meta.env.BASE_URL + 'data/' + path + '.json')
       .then(async (response) => {

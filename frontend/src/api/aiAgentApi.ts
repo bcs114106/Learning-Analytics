@@ -1,90 +1,102 @@
-import type { Scope } from '@/types/user'
-import { getData } from './client'
+import type { Scope, Role } from '@/types/user'
+import { chunk } from './client'
 import { localAnswer } from '@/features/ai-assistant/localAnswer'
-export async function getContext(scope: Scope, signal?: AbortSignal) {
-  const paths = [
-    'analytics/participation',
-    'analytics/difficulty',
-    'behavior/errors',
-    'behavior/habits',
-    'behavior/deadlines',
-    'behavior/feedback',
-    'behavior/progress',
-    'advanced/overview',
-  ]
-  const values = await Promise.all(paths.map((p) => getData(p, scope, signal)))
-  const [p, d, e, h, l, f, g, a] = values
-  return {
-    participation: {
-      ...p.summary,
-      personal: scope.role === 'student' ? p.students[0] : undefined,
-      chapters: p.chapters.slice(0, 25),
-    },
-    difficulty: {
-      ...d.summary,
-      problems: d.problems.filter((r: any) => r.assessed >= 5).slice(0, 8),
-      chapters: d.chapters.slice(0, 15),
-    },
-    errors: { ...e.summary, categories: e.categories },
-    habits: h.summary,
-    deadlines: l.summary,
-    feedback: { ...f.summary, groups: f.groups },
-    progress: { ...g.summary, weeks: g.weeks.slice(-8) },
+
+export type Turn = { role: 'user' | 'model'; text: string }
+
+export async function getContext({ courseId, studentId, role }: Scope, signal?: AbortSignal) {
+  const personal = role === 'student'
+  if ((courseId && !/^\d+$/.test(courseId)) || (personal && (!courseId || !/^\d+$/.test(studentId))))
+    throw new Error('Invalid profile')
+  const [course, profiles] = await Promise.all([
+    chunk(courseId ? 'course/' + courseId : 'all'),
+    personal ? chunk('profiles/' + courseId) : null,
+  ])
+  // Difficulty is a course statistic. Never fall back to class data for a missing profile.
+  const source = profiles ? profiles[studentId] : course
+  signal?.throwIfAborted()
+  const { participation, behavior, advanced } = source
+  const { errors, habits, deadlines, feedback, progress } = behavior
+  const withSummary = (data: Record<string, any>) => ({ ...data.summary, ...data })
+  const context = {
+    participation: withSummary(participation),
+    difficulty: withSummary(course.difficulty),
+    errors: withSummary(errors),
+    habits: withSummary(habits),
+    deadlines: withSummary(deadlines),
+    feedback: withSummary(feedback),
+    progress: withSummary(progress),
     diagnosis: {
-      count: a.diagnoses.filter((r: any) => r.flags.length).length,
-      total: a.diagnoses.length,
-      rows: a.diagnoses.filter((r: any) => r.flags.length).slice(0, 12),
+      count: advanced.diagnoses.filter((r: any) => r.flags?.length).length,
+      total: advanced.diagnoses.length,
+      rows: advanced.diagnoses,
+      features: advanced.features,
     },
-    clustering: {
-      selected_k: a.clustering.selected_k,
-      groups: a.clustering.groups,
-      personal_group: a.clustering.personal_group,
-      candidates: a.clustering.candidates,
-    },
-    recommendations: a.recommendations.slice(0, 8).map((item: Record<string, unknown>) => {
-      const row = { ...item }
-      delete row.excerpt
-      return row
-    }),
+    clustering: advanced.clustering,
+    recommendations: advanced.recommendations,
   }
+  if (Object.values(context).some((value) => value == null) || !Array.isArray(advanced.diagnoses))
+    throw new Error('Incomplete analysis')
+  return context
 }
+
+const failures: Record<number, string> = {
+  400: 'AI 請求格式有誤',
+  401: 'AI 服務驗證失敗',
+  403: 'AI 服務拒絕存取，請確認網站來源與權限',
+  404: '找不到 AI 服務端點',
+  413: '分析資料超過服務大小限制',
+  429: 'AI 使用額度已達上限，請稍後再試',
+  502: 'Gemini 未提供有效回覆',
+  503: 'AI 服務尚未就緒',
+  504: 'AI 回覆逾時，請稍後再試',
+}
+
 export async function askAssistant(
   question: string,
-  context: any,
-  role: string,
-): Promise<{ answer: string; ai: boolean; tools: string[] }> {
-  const endpoint = import.meta.env.VITE_AI_ENDPOINT || ''
-  if (endpoint) {
-    try {
-      const ctrl = new AbortController(),
-        timer = setTimeout(() => ctrl.abort(), 45000)
-      try {
-        const r = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question, role, context }),
-          signal: ctrl.signal,
-        })
-        if (!r.ok) throw new Error('HTTP ' + r.status)
-        const data = await r.json()
-        if (typeof data.answer !== 'string' || !data.answer.trim()) throw new Error('empty')
-        return { answer: data.answer, ai: true, tools: data.tools || [] }
-      } finally {
-        clearTimeout(timer)
-      }
-    } catch {
-      return {
-        answer:
-          'AI 服務暫時無法取得回覆，以下為依目前畫面資料產生的規則建議。\n\n' +
-          localAnswer(question, context, role),
-        ai: false,
-        tools: [],
-      }
-    }
-  }
-  return {
-    answer: 'LLM 尚未設定，以下為依目前畫面資料產生的規則建議。\n\n' + localAnswer(question, context, role),
+  context: Awaited<ReturnType<typeof getContext>>,
+  role: Role,
+  history: Turn[] = [],
+) {
+  const endpoint = import.meta.env.VITE_AI_ENDPOINT?.trim()
+  const fallback = (reason: string) => ({
+    answer: reason + '。以下為依分析資料產生的規則建議。\n\n' + localAnswer(question, context, role),
     ai: false,
-    tools: [],
+    tools: [] as string[],
+  })
+  if (!endpoint) return fallback('尚未設定 VITE_AI_ENDPOINT')
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 90000)
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, role, context, history: history.slice(-6) }),
+      signal: ctrl.signal,
+    })
+    const data = await response.json().catch(() => null)
+    if (!response.ok) {
+      if (response.status === 429 && data?.limit === 'minute')
+        return fallback('目前提問較多，請約 ' + data.retryAfter + ' 秒後再試')
+      if (response.status === 429 && data?.limit === 'day')
+        return fallback(
+          '今日 AI 問答額度已用完，預計於 ' +
+            new Date(Date.now() + data.retryAfter * 1000).toLocaleString('zh-TW') +
+            ' 重置',
+        )
+      const reason =
+        data?.error === 'AI not configured'
+          ? '後端尚未設定 AI 金鑰或模型'
+          : data?.error === 'Rate limit unavailable'
+            ? '無法檢查 AI 使用額度'
+            : (failures[response.status] ?? 'AI 服務發生錯誤')
+      return fallback(reason + '（HTTP ' + response.status + '）')
+    }
+    if (typeof data?.answer !== 'string' || !data.answer.trim()) return fallback(failures[502])
+    return { answer: data.answer as string, ai: true, tools: Array.isArray(data.tools) ? data.tools : [] }
+  } catch {
+    return fallback(ctrl.signal.aborted ? failures[504] : '無法連線至 AI 服務，請確認網路與端點設定')
+  } finally {
+    clearTimeout(timer)
   }
 }
