@@ -30,7 +30,12 @@ jobs:
         working-directory: frontend
         env:
           VITE_AI_ENDPOINT: ${{ vars.VITE_AI_ENDPOINT }}
-        run: npm run build
+        run: |
+          # Let Vite load .env.production when the repository variable is empty.
+          if [[ -z "${VITE_AI_ENDPOINT//[[:space:]]/}" ]]; then
+            unset VITE_AI_ENDPOINT
+          fi
+          npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist
